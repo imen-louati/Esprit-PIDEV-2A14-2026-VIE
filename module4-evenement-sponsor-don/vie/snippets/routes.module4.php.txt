@@ -1,0 +1,42 @@
+// À ajouter dans routes.php (après les « use » existants) :
+use App\Controllers\CommunityController;
+use App\Controllers\DonationsController;
+use App\Controllers\EventsController;
+use App\Controllers\SponsorsController;
+use App\Controllers\PaymentController;
+use App\Controllers\PaymentWebhookController;
+
+// À ajouter dans le tableau retourné :
+    'events' => [EventsController::class, 'index'],
+    'events-show' => [EventsController::class, 'show'],
+    'events-create' => [EventsController::class, 'create'],
+    'events-edit' => [EventsController::class, 'edit'],
+    'events-delete' => [EventsController::class, 'delete'],
+    'events-status' => [EventsController::class, 'setStatus'],
+    'events-participants-export' => [EventsController::class, 'participantsExport'],
+    'events-participant-remove' => [EventsController::class, 'removeParticipant'],
+    'sponsors' => [SponsorsController::class, 'index'],
+    'sponsors-create' => [SponsorsController::class, 'create'],
+    'sponsors-edit' => [SponsorsController::class, 'edit'],
+    'sponsors-delete' => [SponsorsController::class, 'delete'],
+    'sponsors-status' => [SponsorsController::class, 'setStatus'],
+    'donations' => [DonationsController::class, 'index'],
+    'donations-create' => [DonationsController::class, 'create'],
+    'donations-delete' => [DonationsController::class, 'delete'],
+    'donations-status' => [DonationsController::class, 'setStatus'],
+    'donations-sync' => [DonationsController::class, 'sync'],
+    'donations-export' => [DonationsController::class, 'export'],
+    'community' => [CommunityController::class, 'index'],
+    'event-view' => [CommunityController::class, 'show'],
+    'event-register' => [CommunityController::class, 'register'],
+    'event-unregister' => [CommunityController::class, 'unregister'],
+    'event-ics' => [CommunityController::class, 'ics'],
+    'event-propose' => [CommunityController::class, 'propose'],
+    'event-withdraw' => [CommunityController::class, 'withdraw'],
+    'donate' => [CommunityController::class, 'donate'],
+    'donate-checkout' => [PaymentController::class, 'checkout'],
+    'donate-pay' => [PaymentController::class, 'pay'],
+    'payment-return' => [PaymentController::class, 'back'],
+    'payment-simulate' => [PaymentController::class, 'simulate'],
+    'donation-receipt' => [PaymentController::class, 'receipt'],
+    'payment-webhook' => [PaymentWebhookController::class, 'handle'],

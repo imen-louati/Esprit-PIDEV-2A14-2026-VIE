@@ -1,0 +1,3 @@
+/* Module 4 — liens de titre dans les cartes d'événements */
+.evt-body strong a, .mini strong a { color: inherit; text-decoration: none; }
+.evt-body strong a:hover, .mini strong a:hover { text-decoration: underline; }

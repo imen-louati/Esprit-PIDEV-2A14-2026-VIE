@@ -1,0 +1,96 @@
+function formatMoney($value): string
+{
+    return number_format((float) $value, 2, ',', ' ') . ' TND';
+}
+
+function formatDateTime(?string $value): string
+{
+    return formatDate($value, true);
+}
+
+function eventTypeLabel(string $type): string
+{
+    return \App\Core\FundingValidator::EVENT_TYPES[$type] ?? $type;
+}
+
+function eventStatusLabel(string $status): string
+{
+    $labels = ['pending' => 'En attente', 'published' => 'Publié', 'rejected' => 'Refusé', 'cancelled' => 'Annulé'];
+    return $labels[$status] ?? $status;
+}
+
+function eventStatusBadge(string $status): string
+{
+    $classes = ['pending' => 'b-amber', 'published' => 'b-green', 'rejected' => 'b-red', 'cancelled' => 'b-gray'];
+    return $classes[$status] ?? 'b-gray';
+}
+
+function sponsorStatusLabel(string $status): string
+{
+    return $status === 'active' ? 'Actif' : 'Inactif';
+}
+
+function sponsorStatusBadge(string $status): string
+{
+    return $status === 'active' ? 'b-green' : 'b-gray';
+}
+
+function donationStatusLabel(string $status): string
+{
+    $labels = ['pending' => 'En attente', 'confirmed' => 'Confirmé', 'rejected' => 'Refusé'];
+    return $labels[$status] ?? $status;
+}
+
+function donationStatusBadge(string $status): string
+{
+    $classes = ['pending' => 'b-amber', 'confirmed' => 'b-green', 'rejected' => 'b-red'];
+    return $classes[$status] ?? 'b-gray';
+}
+
+function dayNumber(string $value): string
+{
+    try {
+        return (new DateTimeImmutable($value))->format('d');
+    } catch (Exception $e) {
+        return '--';
+    }
+}
+
+function monthShort(string $value): string
+{
+    $months = ['JANV', 'FÉVR', 'MARS', 'AVR', 'MAI', 'JUIN', 'JUIL', 'AOÛT', 'SEPT', 'OCT', 'NOV', 'DÉC'];
+    try {
+        return $months[(int) (new DateTimeImmutable($value))->format('n') - 1];
+    } catch (Exception $e) {
+        return '---';
+    }
+}
+
+function seatsLeft(array $event): ?int
+{
+    if (!isset($event['capacite']) || $event['capacite'] === null) {
+        return null;
+    }
+    return max(0, (int) $event['capacite'] - (int) ($event['registered'] ?? 0));
+}
+
+function seatsLabel(array $event): string
+{
+    $left = seatsLeft($event);
+    if ($left === null) {
+        return (int) ($event['registered'] ?? 0) . ' inscrit(s) · places illimitées';
+    }
+    if ($left === 0) {
+        return 'Complet (' . (int) $event['capacite'] . ' places)';
+    }
+    return $left . ' place(s) restante(s) sur ' . (int) $event['capacite'];
+}
+
+function goalPercent($collected, $goal): int
+{
+    $goal = (float) $goal;
+    if ($goal <= 0) {
+        return 0;
+    }
+    return (int) min(100, round((float) $collected / $goal * 100));
+}
