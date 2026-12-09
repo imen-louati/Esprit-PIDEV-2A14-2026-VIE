@@ -1,0 +1,215 @@
+<?php
+function e($value): string
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+}
+
+function navActive(string $page, string $currentPage): string
+{
+    return $page === $currentPage ? 'active' : '';
+}
+
+function roleLabel(string $role): string
+{
+    $labels = [
+        'admin' => 'Administrateur',
+        'medecin' => 'Médecin',
+        'patient' => 'Patient',
+        'proche' => 'Proche autorisé',
+    ];
+    return $labels[$role] ?? 'Invité';
+}
+
+function statusLabel(string $status): string
+{
+    $labels = [
+        'active' => 'Actif',
+        'inactive' => 'Inactif',
+        'blocked' => 'Bloqué',
+    ];
+    return $labels[$status] ?? $status;
+}
+
+function statusBadge(string $status): string
+{
+    $classes = [
+        'active' => 'b-green',
+        'inactive' => 'b-amber',
+        'blocked' => 'b-red',
+    ];
+    return $classes[$status] ?? 'b-gray';
+}
+
+function roleBadge(string $role): string
+{
+    $classes = [
+        'admin' => 'b-gray',
+        'medecin' => 'b-violet',
+        'patient' => 'b-pink',
+        'proche' => 'b-blue',
+    ];
+    return $classes[$role] ?? 'b-gray';
+}
+
+function avatarClass(string $role): string
+{
+    $classes = [
+        'admin' => 'av-navy',
+        'medecin' => 'av-violet',
+        'patient' => 'av-pink',
+        'proche' => 'av-blue',
+    ];
+    return $classes[$role] ?? 'av-navy';
+}
+
+function initials(string $name): string
+{
+    $parts = preg_split('/\s+/', trim($name)) ?: [];
+    $letters = '';
+    foreach (array_slice($parts, 0, 2) as $part) {
+        $letters .= mb_strtoupper(mb_substr($part, 0, 1));
+    }
+    return $letters !== '' ? $letters : '?';
+}
+
+function formatDate(?string $value, bool $withTime = false): string
+{
+    if ($value === null || $value === '') {
+        return '—';
+    }
+    try {
+        $date = new DateTimeImmutable($value);
+    } catch (Exception $e) {
+        return '—';
+    }
+    $months = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+    $text = $date->format('d') . ' ' . $months[(int) $date->format('n') - 1] . ' ' . $date->format('Y');
+    return $withTime ? $text . ', ' . $date->format('H:i') : $text;
+}
+
+function fieldError(array $errors, string $key): string
+{
+    if (!isset($errors[$key])) {
+        return '';
+    }
+    return '<p class="field-error" role="alert">' . e($errors[$key]) . '</p>';
+}
+
+function hasError(array $errors, string $key): string
+{
+    return isset($errors[$key]) ? ' has-error' : '';
+}
+
+function formatMoney($value): string
+{
+    return number_format((float) $value, 2, ',', ' ') . ' TND';
+}
+
+function formatDateTime(?string $value): string
+{
+    return formatDate($value, true);
+}
+
+function eventTypeLabel(string $type): string
+{
+    return \App\Core\FundingValidator::EVENT_TYPES[$type] ?? $type;
+}
+
+function eventStatusLabel(string $status): string
+{
+    $labels = ['pending' => 'En attente', 'published' => 'Publié', 'rejected' => 'Refusé', 'cancelled' => 'Annulé'];
+    return $labels[$status] ?? $status;
+}
+
+function eventStatusBadge(string $status): string
+{
+    $classes = ['pending' => 'b-amber', 'published' => 'b-green', 'rejected' => 'b-red', 'cancelled' => 'b-gray'];
+    return $classes[$status] ?? 'b-gray';
+}
+
+function sponsorStatusLabel(string $status): string
+{
+    return $status === 'active' ? 'Actif' : 'Inactif';
+}
+
+function sponsorStatusBadge(string $status): string
+{
+    return $status === 'active' ? 'b-green' : 'b-gray';
+}
+
+function donationStatusLabel(string $status): string
+{
+    $labels = ['pending' => 'En attente', 'confirmed' => 'Confirmé', 'rejected' => 'Refusé'];
+    return $labels[$status] ?? $status;
+}
+
+function donationStatusBadge(string $status): string
+{
+    $classes = ['pending' => 'b-amber', 'confirmed' => 'b-green', 'rejected' => 'b-red'];
+    return $classes[$status] ?? 'b-gray';
+}
+
+function dayNumber(string $value): string
+{
+    try {
+        return (new DateTimeImmutable($value))->format('d');
+    } catch (Exception $e) {
+        return '--';
+    }
+}
+
+function monthShort(string $value): string
+{
+    $months = ['JANV', 'FÉVR', 'MARS', 'AVR', 'MAI', 'JUIN', 'JUIL', 'AOÛT', 'SEPT', 'OCT', 'NOV', 'DÉC'];
+    try {
+        return $months[(int) (new DateTimeImmutable($value))->format('n') - 1];
+    } catch (Exception $e) {
+        return '---';
+    }
+}
+
+function seatsLeft(array $event): ?int
+{
+    if (!isset($event['capacite']) || $event['capacite'] === null) {
+        return null;
+    }
+    return max(0, (int) $event['capacite'] - (int) ($event['registered'] ?? 0));
+}
+
+function seatsLabel(array $event): string
+{
+    $left = seatsLeft($event);
+    if ($left === null) {
+        return (int) ($event['registered'] ?? 0) . ' inscrit(s) · places illimitées';
+    }
+    if ($left === 0) {
+        return 'Complet (' . (int) $event['capacite'] . ' places)';
+    }
+    return $left . ' place(s) restante(s) sur ' . (int) $event['capacite'];
+}
+
+function goalPercent($collected, $goal): int
+{
+    $goal = (float) $goal;
+    if ($goal <= 0) {
+        return 0;
+    }
+    return (int) min(100, round((float) $collected / $goal * 100));
+}
+
+function appointmentStatusLabel(string $s): string
+{
+    $l = ['pending' => 'En attente', 'confirmed' => 'Confirmé', 'declined' => 'Refusé', 'cancelled' => 'Annulé', 'done' => 'Terminé'];
+    return $l[$s] ?? $s;
+}
+
+function appointmentStatusBadge(string $s): string
+{
+    $c = ['pending' => 'b-amber', 'confirmed' => 'b-green', 'declined' => 'b-red', 'cancelled' => 'b-gray', 'done' => 'b-blue'];
+    return $c[$s] ?? 'b-gray';
+}
+
+function modeLabel(string $m): string
+{
+    return $m === 'teleconsultation' ? 'Téléconsultation' : 'En cabinet';
+}

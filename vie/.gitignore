@@ -1,0 +1,9 @@
+storage/mails.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+
+config.local.php
+storage/*.log

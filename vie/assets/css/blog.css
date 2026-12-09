@@ -1,0 +1,140 @@
+/* Module 6 : Blog & Réaction
+   Fichier séparé pour ne pas toucher à style.css (Front) ni dashboard.css (Back) : moins de conflits Git.
+   Chargé par includes/head.php (Front) et app/Views/partials/head.php (Back). */
+
+/* ---------- Commun Front / Back ---------- */
+.blog-text { white-space: pre-line; overflow-wrap: anywhere; line-height: 1.75; }
+.blog-chips { display: flex; gap: 10px; flex-wrap: wrap; }
+.blog-chip {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px;
+    border: 1px solid rgba(127, 127, 127, 0.35); background: rgba(127, 127, 127, 0.1);
+    font-size: 13.5px; font-weight: 600;
+}
+
+.blog-sr {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+    clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+/* ---------- Back-Office (thème clair) ---------- */
+/* Barre latérale : la liste des menus défile sur un écran peu haut, « Site public » et « Quitter »
+   restent toujours visibles en bas (sinon ils sortaient de l'écran avec les menus Blogs / Réactions / Commentaires). */
+.sidebar-nav { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.sidebar a.sidebar-site { width: calc(100% - 24px); }
+
+.blog-excerpt-cell { display: block; margin-top: 2px; color: #7A8CA3; font-size: 12.5px; font-weight: 500; }
+.blog-moderation .blog-mod-text { margin: 0 0 16px; line-height: 1.6; }
+.blog-mod-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.blog-mod-actions form { margin: 0; }
+.blog-decline { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.blog-decline input[type=text] { min-width: 260px; flex: 1 1 260px; }
+
+/* ---------- Front-Office (thème sombre) ---------- */
+.blog-page { padding-top: 130px; min-height: 70vh; }
+
+.blog-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-bottom: 30px; }
+.blog-head h1 { font-size: clamp(34px, 4vw, 52px); }
+.blog-head p { margin-top: 12px; max-width: 620px; color: var(--muted); }
+.blog-head-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.blog-search { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 30px; }
+.blog-search .field { flex: 1 1 260px; margin-top: 0; }
+
+.blog-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.blog-card {
+    border-radius: var(--radius); padding: 26px; display: flex; flex-direction: column; gap: 12px;
+    transition: transform .3s ease, border-color .3s ease;
+}
+.blog-card:hover { transform: translateY(-4px); border-color: rgba(44, 146, 229, 0.55); }
+.blog-card h2 { font-size: 22px; overflow-wrap: anywhere; }
+.blog-card h2 a:hover { color: var(--blue); }
+.blog-meta { color: var(--muted); font-size: 13.5px; }
+.blog-excerpt { opacity: .85; font-size: 15px; overflow-wrap: anywhere; }
+.blog-card-foot { margin-top: auto; padding-top: 6px; display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--muted); font-size: 13.5px; }
+
+.blog-tag {
+    display: inline-block; padding: 3px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line);
+}
+.blog-tag-warn { background: rgba(232, 169, 31, 0.14); border-color: rgba(232, 169, 31, 0.45); color: #FFE9B8; }
+.blog-tag-bad { background: rgba(237, 31, 158, 0.16); border-color: rgba(237, 31, 158, 0.5); color: #FFD3EC; }
+.blog-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.blog-empty { padding: 48px 28px; text-align: center; border-radius: var(--radius); color: var(--muted); }
+.blog-empty .btn { margin-top: 18px; }
+
+.blog-pager { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 34px; color: var(--muted); font-size: 14px; }
+.blog-pager-links { display: flex; gap: 10px; }
+
+.blog-back { display: inline-block; margin-bottom: 20px; color: var(--muted); font-weight: 600; font-size: 14.5px; }
+.blog-back:hover { color: #fff; }
+
+.blog-article { border-radius: var(--radius); padding: clamp(24px, 4vw, 44px); }
+.blog-article h1 { font-size: clamp(30px, 4vw, 44px); margin: 14px 0 10px; overflow-wrap: anywhere; }
+.blog-article .blog-text { margin-top: 26px; font-size: 16.5px; }
+.blog-owner-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--line); }
+.blog-owner-actions form { margin: 0; }
+.blog-page .btn-danger { background: rgba(237, 31, 158, 0.14); border-color: rgba(237, 31, 158, 0.5); color: #FFD3EC; }
+.blog-page .btn-danger:hover { background: rgba(237, 31, 158, 0.28); }
+
+.blog-reactions { border-radius: var(--radius); padding: clamp(22px, 3vw, 34px); margin-top: 26px; }
+.blog-reactions h2 { font-size: 24px; margin-bottom: 18px; }
+.react-bar { display: flex; gap: 10px; flex-wrap: wrap; }
+.react-bar form { margin: 0; }
+.react-btn {
+    display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--glass); color: var(--ink);
+    font: 600 14.5px/1 var(--sans); transition: border-color .2s ease, background .2s ease;
+}
+button.react-btn { cursor: pointer; }
+button.react-btn:hover { border-color: var(--blue); background: var(--glass-strong); }
+.react-btn.is-active { background: linear-gradient(135deg, var(--pink), var(--fuchsia)); border-color: transparent; color: #fff; }
+.react-note { margin-top: 16px; color: var(--muted); font-size: 14px; }
+.react-note a { color: var(--blue); font-weight: 600; }
+.react-list { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); display: grid; gap: 8px; color: var(--muted); font-size: 14.5px; }
+.react-list strong { color: var(--ink); }
+
+.blog-form-card { max-width: 760px; margin-inline: auto; border-radius: var(--radius); padding: clamp(24px, 4vw, 40px); }
+.blog-form-card h1 { font-size: 32px; margin-bottom: 8px; }
+.blog-form-card .sub { color: var(--muted); }
+.blog-form-card textarea { min-height: 220px; }
+.blog-hint { margin-top: 6px; font-size: 13px; color: var(--muted); }
+.blog-form-actions { display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap; margin-top: 26px; }
+
+/* Commentaires (façon publication Facebook) */
+.blog-comments { border-radius: var(--radius); padding: clamp(22px, 3vw, 34px); margin-top: 26px; }
+.blog-comments h2 { font-size: 24px; margin-bottom: 18px; }
+.blog-count {
+    display: inline-block; margin-left: 6px; padding: 2px 11px; border-radius: 999px; vertical-align: middle;
+    background: rgba(255, 255, 255, 0.1); border: 1px solid var(--line); font: 600 14px/1.6 var(--sans);
+}
+.comment-form { margin-bottom: 8px; }
+.comment-form .field { margin-top: 0; }
+.comment-form textarea { min-height: 84px; }
+.comment-form-foot { display: flex; justify-content: flex-end; margin-top: 10px; }
+.comment-empty { margin-top: 18px; color: var(--muted); }
+.comment-list { display: grid; gap: 18px; margin-top: 22px; }
+.comment { display: flex; gap: 12px; align-items: flex-start; }
+.comment-avatar {
+    flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--blue), var(--fuchsia)); color: #fff; font: 700 14px/1 var(--sans);
+}
+.comment-body { flex: 1; min-width: 0; }
+.comment-bubble {
+    display: inline-block; max-width: 100%; padding: 12px 16px; border-radius: 18px;
+    background: var(--glass-strong); border: 1px solid var(--line);
+}
+.comment-bubble strong { margin-right: 8px; }
+.comment-bubble .blog-text { margin-top: 6px; line-height: 1.6; }
+.comment-meta { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin: 6px 0 0 8px; color: var(--muted); font-size: 12.5px; }
+.comment-inline { display: inline; margin: 0; }
+.comment-link {
+    padding: 0; border: 0; background: none; color: var(--muted); font: 600 12.5px/1 var(--sans); cursor: pointer;
+}
+.comment-link:hover { color: #fff; text-decoration: underline; }
+
+@media (max-width: 1000px) { .blog-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 600px) {
+    .blog-grid { grid-template-columns: 1fr; }
+    .blog-page { padding-top: 110px; }
+}
