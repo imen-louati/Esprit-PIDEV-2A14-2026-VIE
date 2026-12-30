@@ -1,0 +1,15 @@
+# Secrets et configuration locale
+.env
+.env.*
+!.env.example
+config.local.php
+
+# Dépendances et fichiers générés
+/vendor/
+/node_modules/
+/var/cache/
+/var/log/
+/storage/
+*.log
+.DS_Store
+Thumbs.db
