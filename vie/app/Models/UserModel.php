@@ -25,8 +25,6 @@ class UserModel
     private bool $shareAppointments = false;
     private bool $shareMedications = false;
     private bool $shareDocuments = false;
-    private bool $shareDiagnostics = false;
-    private bool $shareMessages = false;
     private string $accessExpiresAt = '';
     private string $accessRevokedAt = '';
     private string $lastLoginAt = '';
@@ -139,16 +137,6 @@ class UserModel
     public function isShareDocuments(): bool
     {
         return $this->shareDocuments;
-    }
-
-    public function isShareDiagnostics(): bool
-    {
-        return $this->shareDiagnostics;
-    }
-
-    public function isShareMessages(): bool
-    {
-        return $this->shareMessages;
     }
 
     public function getAccessExpiresAt(): string
@@ -281,16 +269,6 @@ class UserModel
         $this->shareDocuments = $shareDocuments;
     }
 
-    public function setShareDiagnostics(bool $v): void
-    {
-        $this->shareDiagnostics = $v;
-    }
-
-    public function setShareMessages(bool $v): void
-    {
-        $this->shareMessages = $v;
-    }
-
     public function setAccessExpiresAt(string $accessExpiresAt): void
     {
         $this->accessExpiresAt = $accessExpiresAt;
@@ -335,8 +313,6 @@ class UserModel
         $user->setShareAppointments((bool) ($row['share_appointments'] ?? false));
         $user->setShareMedications((bool) ($row['share_medications'] ?? false));
         $user->setShareDocuments((bool) ($row['share_documents'] ?? false));
-        $user->setShareDiagnostics((bool) ($row['share_diagnostics'] ?? false));
-        $user->setShareMessages((bool) ($row['share_messages'] ?? false));
         $user->setAccessExpiresAt((string) ($row['access_expires_at'] ?? ''));
         $user->setAccessRevokedAt((string) ($row['access_revoked_at'] ?? ''));
         $user->setLastLoginAt((string) ($row['last_login_at'] ?? ''));

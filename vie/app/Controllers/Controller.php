@@ -73,15 +73,6 @@ abstract class Controller
         $this->redirect(Security::homePage($role));
     }
 
-    /** Réponse JSON (modules à appels fetch) : envoie le corps puis termine la requête. */
-    protected function json($data, int $status = 200): void
-    {
-        http_response_code($status);
-        header('Content-Type: application/json; charset=utf-8');
-        echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        exit;
-    }
-
     protected function requirePost(): void
     {
         if (!Security::isPost()) {
@@ -121,7 +112,7 @@ abstract class Controller
         return (string) ob_get_clean();
     }
 
-    protected function render(string $view, array $data = [], ?string $scriptsView = null, array $styles = []): void
+    protected function render(string $view, array $data = [], ?string $scriptsView = null): void
     {
         $role = $this->user !== null ? $this->user->getRole() : '';
         $csrfToken = Security::csrfToken();
@@ -141,8 +132,6 @@ abstract class Controller
         $currentPage = $this->page;
         $user = $this->user;
         $flashes = Flash::pull();
-        $pageStyles = $styles;
-        $unreadMessages = $this->unreadMessagesCount();
 
         require __DIR__ . '/../Views/layout.php';
     }
@@ -233,44 +222,6 @@ abstract class Controller
         return $value === '' ? null : $value;
     }
 
-    /** @return array{0: ?UserModel, 1: string} patient lié + état (none|revoked|expired|ok) */
-    protected function procheAccess(): array
-    {
-        $patient = $this->user->getPatientId() > 0 ? $this->findUserById($this->user->getPatientId()) : null;
-        if ($patient === null) {
-            return [null, 'none'];
-        }
-        if ($this->user->getAccessRevokedAt() !== '') {
-            return [$patient, 'revoked'];
-        }
-        $expires = $this->user->getAccessExpiresAt();
-        if ($expires !== '' && $expires < date('Y-m-d')) {
-            return [$patient, 'expired'];
-        }
-        return [$patient, 'ok'];
-    }
-
-    /** Nombre de messages non lus pour le badge du menu (0 si la messagerie n'est pas installée). */
-    protected function unreadMessagesCount(): int
-    {
-        if ($this->user === null || !in_array($this->user->getRole(), ['patient', 'medecin', 'proche'], true)) {
-            return 0;
-        }
-        try {
-            $stmt = $this->db->prepare("SELECT COUNT(*) FROM messages m
-                JOIN conversations c ON c.id = m.conversation_id
-                JOIN users pu ON pu.id = c.participant_id
-                WHERE (c.doctor_id = :a OR c.participant_id = :b) AND m.sender_id <> :c AND m.read_at IS NULL
-                AND (c.kind = 'patient' OR (pu.share_messages = 1 AND pu.access_revoked_at IS NULL
-                     AND (pu.access_expires_at IS NULL OR pu.access_expires_at >= CURDATE())))");
-            $id = $this->user->getId();
-            $stmt->execute(['a' => $id, 'b' => $id, 'c' => $id]);
-            return (int) $stmt->fetchColumn();
-        } catch (\Throwable $e) {
-            return 0;
-        }
-    }
-
     protected function validateRoleFields(string $role, array $in, int $ignoreUserId = 0): array
     {
         $errors = [];
@@ -353,8 +304,6 @@ abstract class Controller
             'share_appointments' => $isProche ? 1 : null,
             'share_medications' => $isProche ? 1 : null,
             'share_documents' => $isProche ? 0 : null,
-            'share_diagnostics' => $isProche ? 0 : null,
-            'share_messages' => $isProche ? 0 : null,
             'access_expires_at' => null,
             'access_revoked_at' => null,
         ];

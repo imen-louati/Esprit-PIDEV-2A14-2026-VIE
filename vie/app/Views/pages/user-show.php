@@ -54,9 +54,8 @@ $isMe = $target->getId() === $user->getId();
                 <div><dt>Partage</dt><dd>
                     <?php echo $target->isShareAppointments() ? 'Rendez-vous · ' : ''; ?>
                     <?php echo $target->isShareMedications() ? 'Médicaments · ' : ''; ?>
-                    <?php echo $target->isShareDiagnostics() ? 'Mises à jour · ' : ''; ?>
                     <?php echo $target->isShareDocuments() ? 'Documents' : ''; ?>
-                    <?php echo (!$target->isShareAppointments() && !$target->isShareMedications() && !$target->isShareDocuments() && !$target->isShareDiagnostics()) ? 'Rien de partagé' : ''; ?>
+                    <?php echo (!$target->isShareAppointments() && !$target->isShareMedications() && !$target->isShareDocuments()) ? 'Rien de partagé' : ''; ?>
                 </dd></div>
                 <div><dt>Accès jusqu'au</dt><dd><?php echo e($target->getAccessExpiresAt() !== '' ? formatDate($target->getAccessExpiresAt()) : 'Sans limite'); ?></dd></div>
                 <div><dt>État de l'accès</dt><dd><?php echo $target->getAccessRevokedAt() !== '' ? 'Révoqué le ' . e(formatDate($target->getAccessRevokedAt())) : 'Autorisé'; ?></dd></div>
