@@ -75,9 +75,8 @@ $fullName = $user->getFullName();
                                 <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
                                 <input type="hidden" name="proche_id" value="<?php echo (int) $proche['id']; ?>">
                                 <label class="perm-line"><span>Rendez-vous</span><span class="switch"><input type="checkbox" name="share_appointments" value="1" <?php echo (int) $proche['share_appointments'] === 1 ? 'checked' : ''; ?>><span></span></span></label>
-                                <label class="perm-line"><span>Médicaments</span><span class="switch"><input type="checkbox" name="share_medications" value="1" <?php echo (int) $proche['share_medications'] === 1 ? 'checked' : ''; ?>><span></span></span></label>
-                                <label class="perm-line"><span>Documents</span><span class="switch"><input type="checkbox" name="share_documents" value="1" <?php echo (int) $proche['share_documents'] === 1 ? 'checked' : ''; ?>><span></span></span></label>
                                 <label class="perm-line"><span>Mises à jour</span><span class="switch"><input type="checkbox" name="share_diagnostics" value="1" <?php echo (int) $proche['share_diagnostics'] === 1 ? 'checked' : ''; ?>><span></span></span></label>
+                                <label class="perm-line"><span>Analyses</span><span class="switch"><input type="checkbox" name="share_documents" value="1" <?php echo (int) $proche['share_documents'] === 1 ? 'checked' : ''; ?>><span></span></span></label>
                                 <label class="perm-line"><span>Messagerie</span><span class="switch"><input type="checkbox" name="share_messages" value="1" <?php echo (int) $proche['share_messages'] === 1 ? 'checked' : ''; ?>><span></span></span></label>
                                 <div class="field">
                                     <label for="exp-<?php echo (int) $proche['id']; ?>">Accès valable jusqu'au <span class="optional">(vide = sans limite)</span></label>
@@ -129,12 +128,36 @@ $fullName = $user->getFullName();
             <?php else: ?>
                 <strong><?php echo e($lastDiagnostic['title']); ?></strong>
                 <p class="muted">Dr <?php echo e($lastDiagnostic['first_name'] . ' ' . $lastDiagnostic['last_name']); ?> · <?php echo e(formatDate($lastDiagnostic['created_at'])); ?></p>
+                <div class="diag-indicators">
+                    <?php echo gravityGauge((int) $lastDiagnostic['niveau_gravite']); ?>
+                    <span class="badge <?php echo evolutionBadge($lastDiagnostic['statut_evolution']); ?>"><?php echo e(evolutionLabel($lastDiagnostic['statut_evolution'])); ?></span>
+                </div>
             <?php endif; ?>
         </section>
 
+        <?php
+        // Médicaments du dernier diagnostic : une ligne = un médicament, tel que saisi par le médecin.
+        $meds = [];
+        if ($lastDiagnostic !== null) {
+            $meds = array_values(array_filter(array_map('trim', preg_split('/\R+/', (string) ($lastDiagnostic['traitement_prescrit'] ?? '')) ?: []), 'strlen'));
+        }
+        ?>
         <section class="card">
-            <div class="card-head"><h2>Mes médicaments</h2></div>
-            <div class="empty-inline">Aucun médicament enregistré.</div>
+            <div class="card-head"><h2>Mes médicaments</h2><?php if ($lastDiagnostic !== null): ?><a class="link" href="index.php?page=diagnostics-history">Historique</a><?php endif; ?></div>
+            <?php if ($lastDiagnostic === null): ?>
+                <div class="empty-inline">Vos médicaments apparaîtront ici dès que votre médecin les aura prescrits dans un diagnostic.</div>
+            <?php elseif ($meds === []): ?>
+                <div class="empty-inline">Aucun médicament indiqué dans votre dernier diagnostic.</div>
+            <?php else: ?>
+                <ul class="med-list">
+                    <?php foreach ($meds as $med): ?>
+                        <li><svg class="ic"><use href="#i-pill"/></svg><span><?php echo e($med); ?></span></li>
+                    <?php endforeach; ?>
+                </ul>
+                <p class="muted med-source">Prescrits par Dr <?php echo e($lastDiagnostic['first_name'] . ' ' . $lastDiagnostic['last_name']); ?> · <?php echo e(formatDate($lastDiagnostic['created_at'])); ?> (dernier diagnostic)</p>
+            <?php endif; ?>
         </section>
     </div>
 </div>
+
+<?php require __DIR__ . '/../partials/funding-widget.php'; ?>

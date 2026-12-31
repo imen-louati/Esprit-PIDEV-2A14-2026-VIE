@@ -161,3 +161,15 @@ $peakKey = array_key_last($months);
         </section>
     </div>
 </div>
+
+<?php if ($funding !== null): ?>
+<section class="card mt">
+    <div class="card-head"><div><h2>Événements, sponsors et dons</h2><p>Vue d'ensemble du module de financement</p></div><a class="link" href="index.php?page=donations">Gérer les dons</a></div>
+    <div class="grid cols-4">
+        <a class="stat" href="index.php?page=donations"><div class="stat-icon i-green"><svg class="ic"><use href="#i-gift"/></svg></div><div><small>Total collecté</small><strong class="stat-text"><?php echo e(formatMoney($funding['collected'])); ?></strong></div></a>
+        <a class="stat" href="index.php?page=donations&amp;status=pending"><div class="stat-icon i-amber"><svg class="ic"><use href="#i-clock"/></svg></div><div><small>Dons à confirmer</small><strong><?php echo (int) $funding['pendingDonations']; ?></strong></div></a>
+        <a class="stat" href="index.php?page=events&amp;status=pending"><div class="stat-icon i-pink"><svg class="ic"><use href="#i-calendar"/></svg></div><div><small>Événements à valider</small><strong><?php echo (int) $funding['pendingEvents']; ?></strong></div></a>
+        <a class="stat" href="index.php?page=sponsors"><div class="stat-icon i-violet"><svg class="ic"><use href="#i-award"/></svg></div><div><small>Sponsors actifs</small><strong><?php echo (int) $funding['activeSponsors']; ?></strong></div></a>
+    </div>
+</section>
+<?php endif; ?>

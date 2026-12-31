@@ -1,4 +1,4 @@
-USE projetv;
+USE basaP;
 
 ALTER TABLE users
     ADD COLUMN share_messages TINYINT(1) DEFAULT NULL AFTER share_diagnostics;

@@ -82,10 +82,6 @@ $fullName = $user->getFullName();
                 <?php endif; ?>
             </section>
 
-            <section class="card">
-                <div class="card-head"><h2>Médicaments</h2><?php echo $user->isShareMedications() ? '<span class="badge b-green">Partagé</span>' : '<span class="badge b-gray">Non partagé</span>'; ?></div>
-                <div class="empty-inline"><?php echo $user->isShareMedications() ? 'Aucun médicament enregistré pour le moment.' : 'Le patient ne partage pas ses médicaments.'; ?></div>
-            </section>
         </div>
 
         <div class="stack">
@@ -93,9 +89,9 @@ $fullName = $user->getFullName();
                 <div class="card-head"><h2>Ce que le patient partage</h2></div>
                 <div>
                     <div class="perm"><div class="<?php echo $user->isShareAppointments() ? 'perm-yes' : 'perm-no'; ?>"><svg class="ic"><use href="#<?php echo $user->isShareAppointments() ? 'i-check' : 'i-x'; ?>"/></svg></div><div class="grow"><strong>Rendez-vous</strong><small>Dates, heures et lieux</small></div></div>
-                    <div class="perm"><div class="<?php echo $user->isShareMedications() ? 'perm-yes' : 'perm-no'; ?>"><svg class="ic"><use href="#<?php echo $user->isShareMedications() ? 'i-check' : 'i-x'; ?>"/></svg></div><div class="grow"><strong>Médicaments</strong><small>Noms, doses et horaires</small></div></div>
-                    <div class="perm"><div class="<?php echo $user->isShareDocuments() ? 'perm-yes' : 'perm-no'; ?>"><svg class="ic"><use href="#<?php echo $user->isShareDocuments() ? 'i-check' : 'i-x'; ?>"/></svg></div><div class="grow"><strong>Documents médicaux</strong><small>Comptes rendus et analyses</small></div></div>
                     <div class="perm"><div class="<?php echo $user->isShareDiagnostics() ? 'perm-yes' : 'perm-no'; ?>"><svg class="ic"><use href="#<?php echo $user->isShareDiagnostics() ? 'i-check' : 'i-x'; ?>"/></svg></div><div class="grow"><strong>Mises à jour</strong><small>Nouvelles rédigées par le médecin</small></div></div>
+                    <div class="perm"><div class="<?php echo $user->isShareDocuments() ? 'perm-yes' : 'perm-no'; ?>"><svg class="ic"><use href="#<?php echo $user->isShareDocuments() ? 'i-check' : 'i-x'; ?>"/></svg></div><div class="grow"><strong>Analyses</strong><small>Consulter les résultats d'analyses</small></div></div>
+                    <div class="perm"><div class="<?php echo $user->isShareMessages() ? 'perm-yes' : 'perm-no'; ?>"><svg class="ic"><use href="#<?php echo $user->isShareMessages() ? 'i-check' : 'i-x'; ?>"/></svg></div><div class="grow"><strong>Messagerie</strong><small>Échanger avec le médecin</small></div></div>
                 </div>
             </section>
 
@@ -109,3 +105,5 @@ $fullName = $user->getFullName();
         </div>
     </div>
 <?php endif; ?>
+
+<?php require __DIR__ . '/../partials/funding-widget.php'; ?>

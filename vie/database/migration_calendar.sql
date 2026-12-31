@@ -1,4 +1,4 @@
-USE projetv;
+USE basaP;
 
 -- Lien de visioconférence (Jitsi) pour les téléconsultations
 ALTER TABLE appointments

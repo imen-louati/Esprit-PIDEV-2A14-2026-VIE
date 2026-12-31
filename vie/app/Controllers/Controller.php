@@ -73,6 +73,15 @@ abstract class Controller
         $this->redirect(Security::homePage($role));
     }
 
+    /** Réponse JSON (modules à appels fetch) : envoie le corps puis termine la requête. */
+    protected function json($data, int $status = 200): void
+    {
+        http_response_code($status);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        exit;
+    }
+
     protected function requirePost(): void
     {
         if (!Security::isPost()) {
@@ -112,7 +121,7 @@ abstract class Controller
         return (string) ob_get_clean();
     }
 
-    protected function render(string $view, array $data = [], ?string $scriptsView = null): void
+    protected function render(string $view, array $data = [], ?string $scriptsView = null, array $styles = []): void
     {
         $role = $this->user !== null ? $this->user->getRole() : '';
         $csrfToken = Security::csrfToken();
@@ -132,6 +141,7 @@ abstract class Controller
         $currentPage = $this->page;
         $user = $this->user;
         $flashes = Flash::pull();
+        $pageStyles = $styles;
         $unreadMessages = $this->unreadMessagesCount();
 
         require __DIR__ . '/../Views/layout.php';

@@ -7,6 +7,16 @@ $menus = [
     'admin' => [
         ['dashboard', 'Dashboard', 'i-grid'],
         ['users', 'Users', 'i-users'],
+        ['alimentation', 'Alimentation', 'i-pill'],
+        ['points-vente', 'Points de vente', 'i-map'],
+        ['stocks', 'Prix et stocks', 'i-grid'],
+        ['commandes', 'Commandes', 'i-doc'],
+        ['admin-blogs', 'Blogs', 'i-news'],
+        ['admin-reactions', 'Réactions', 'i-heart'],
+        ['admin-comments', 'Commentaires', 'i-note'],
+        ['events', 'Événements', 'i-calendar'],
+        ['sponsors', 'Sponsors', 'i-award'],
+        ['donations', 'Dons', 'i-gift'],
         ['profile', 'Profil', 'i-user'],
     ],
     'medecin' => [
@@ -15,6 +25,8 @@ $menus = [
         ['diagnostics', 'Diagnostics', 'i-pulse'],
         ['updates', 'Mises à jour', 'i-bell'],
         ['messages', 'Messages', 'i-mail'],
+        ['community', 'Événements', 'i-calendar'],
+        ['blog', 'Blog', 'i-news'],
         ['profile', 'Profil', 'i-user'],
     ],
     'patient' => [
@@ -23,13 +35,20 @@ $menus = [
         ['diagnostics', 'Diagnostics', 'i-pulse'],
         ['updates', 'Mises à jour', 'i-bell'],
         ['messages', 'Messages', 'i-mail'],
+        ['carte', 'Points de vente', 'i-map'],
+        ['commandes', 'Mes commandes', 'i-doc'],
+        ['community', 'Événements', 'i-calendar'],
+        ['blog', 'Blog', 'i-news'],
         ['profile', 'Profil', 'i-user'],
     ],
     'proche' => [
         ['proche', 'Proche', 'i-users'],
         ['appointments', 'RDV', 'i-calendar'],
         ['updates', 'Mises à jour', 'i-bell'],
+        ['analyses', 'Analyses', 'i-doc'],
         ['messages', 'Messages', 'i-mail'],
+        ['community', 'Événements', 'i-calendar'],
+        ['blog', 'Blog', 'i-news'],
         ['profile', 'Profil', 'i-user'],
     ],
 ];
@@ -38,6 +57,18 @@ $homeKey = $items !== [] ? $items[0][0] : 'login';
 $activeKey = $currentPage;
 if (in_array($currentPage, ['users-show', 'users-create', 'users-edit'], true)) {
     $activeKey = 'users';
+}
+if (in_array($currentPage, ['events-show', 'events-create', 'events-edit'], true)) {
+    $activeKey = 'events';
+}
+if (in_array($currentPage, ['sponsors-create', 'sponsors-edit'], true)) {
+    $activeKey = 'sponsors';
+}
+if (in_array($currentPage, ['event-view', 'event-propose', 'donate'], true)) {
+    $activeKey = 'community';
+}
+if ($currentPage === 'donations-create') {
+    $activeKey = 'donations';
 }
 ?>
     <aside class="sidebar" aria-label="Navigation latérale">
@@ -57,6 +88,10 @@ if (in_array($currentPage, ['users-show', 'users-create', 'users-edit'], true)) 
                 <?php endforeach; ?>
             </ul>
         </nav>
+        <a class="sidebar-site" href="home.php" title="Voir le site public (sans vous déconnecter)">
+            <svg class="ic"><use href="#i-eye"/></svg>
+            <span>Site public</span>
+        </a>
         <form class="sidebar-out-form" method="post" action="index.php?page=logout">
             <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
             <button class="sidebar-out" type="submit" title="Déconnexion">

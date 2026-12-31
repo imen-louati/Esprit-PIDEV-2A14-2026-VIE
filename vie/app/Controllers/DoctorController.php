@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Models\FundingModel;
+
 class DoctorController extends Controller
 {
     protected string $page = 'doctor';
@@ -48,6 +50,7 @@ class DoctorController extends Controller
             'todayList' => $todayList,
             'nextList' => $nextList,
             'pendingCount' => $pendingCount,
+            'community' => FundingModel::widgetData($this->db),
         ]);
     }
 

@@ -12,8 +12,8 @@ INSTALLATION
 1. Dézippez et copiez le contenu du dossier "vie" dans htdocs/vie (acceptez le remplacement).
    NE SUPPRIMEZ PAS votre dossier assets/img ni assets/video.
 2. Base de données :
-   - Base projetV DÉJÀ créée avec users + password_resets : exécutez UNE SEULE FOIS
-     database/migration_modules.sql dans phpMyAdmin (base projetV, onglet SQL).
+   - Base basaP DÉJÀ créée avec users + password_resets : exécutez UNE SEULE FOIS
+     database/migration_modules.sql dans phpMyAdmin (base basaP, onglet SQL).
    - Base inexistante : importez database/database.sql (contient tout).
 3. Ouvrez http://localhost/vie/index.php?page=login
 4. Le premier compte créé devient administrateur.

@@ -476,14 +476,6 @@ class MessagesController extends Controller
         return ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest';
     }
 
-    private function json(array $data, int $code = 200): void
-    {
-        http_response_code($code);
-        header('Content-Type: application/json; charset=utf-8');
-        echo json_encode($data, JSON_UNESCAPED_UNICODE);
-        exit;
-    }
-
     private function fail(bool $ajax, string $message, int $code = 400, int $cid = 0): void
     {
         if ($ajax) {

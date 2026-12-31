@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Models\FundingModel;
+
 class ProcheController extends Controller
 {
     protected string $page = 'proche';
@@ -46,6 +48,7 @@ class ProcheController extends Controller
             'daysLeft' => $daysLeft,
             'appointments' => $appointments,
             'updates' => $updates,
+            'community' => FundingModel::widgetData($this->db),
         ]);
     }
 }

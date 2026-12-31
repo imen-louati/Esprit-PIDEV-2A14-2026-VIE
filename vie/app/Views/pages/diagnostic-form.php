@@ -5,13 +5,30 @@ $action = $isEdit ? 'index.php?page=diagnostics-edit&id=' . (int) $existing['id'
 <div class="page-head">
     <div>
         <h1><?php echo $isEdit ? 'Modifier le diagnostic' : 'Nouveau diagnostic'; ?></h1>
-        <p>Seul le patient voit ce résumé. Pour informer ses proches, publiez ensuite une mise à jour.</p>
+        <p>Seul le patient voit ce résumé. Pour informer ses proches, publiez ensuite une mise à jour. L'évolution est calculée automatiquement par rapport à la fiche précédente.</p>
     </div>
     <div class="page-actions"><a class="btn btn-ghost" href="index.php?page=diagnostics">Retour à la liste</a></div>
 </div>
 
 <?php if (isset($errors['_form'])): ?>
     <div class="alert alert-error" role="alert"><?php echo e($errors['_form']); ?></div>
+<?php endif; ?>
+
+<?php if ($previous !== null): ?>
+    <section class="context-box" aria-label="Diagnostic précédent">
+        <div class="context-head">
+            <strong><?php echo $previousIsParent ? 'Diagnostic précédent' : 'Dernier diagnostic connu'; ?></strong>
+            <span class="muted"><?php echo e(formatDate($previous['created_at'])); ?><?php if (isset($previous['days_ago'])): ?> · il y a <?php echo (int) $previous['days_ago']; ?> jour<?php echo (int) $previous['days_ago'] > 1 ? 's' : ''; ?><?php endif; ?></span>
+        </div>
+        <p class="context-title"><?php echo e($previous['title']); ?></p>
+        <div class="diag-indicators">
+            <?php echo gravityGauge((int) $previous['niveau_gravite']); ?>
+            <span class="badge <?php echo evolutionBadge($previous['statut_evolution']); ?>"><?php echo e(evolutionLabel($previous['statut_evolution'])); ?></span>
+        </div>
+        <?php if (!empty($previous['symptomes_cles'])): ?><p><small class="muted">Symptômes :</small> <span class="pre-line"><?php echo e($previous['symptomes_cles']); ?></span></p><?php endif; ?>
+        <?php if (!empty($previous['traitement_prescrit'])): ?><p><small class="muted">Médicaments :</small> <span class="pre-line"><?php echo e($previous['traitement_prescrit']); ?></span></p><?php endif; ?>
+        <a class="btn btn-sm btn-ghost" href="index.php?page=diagnostics-history&amp;patient_id=<?php echo (int) $previous['patient_id']; ?>">Voir tout l'historique</a>
+    </section>
 <?php endif; ?>
 
 <form class="card form form-wide" method="post" action="<?php echo e($action); ?>" data-validate novalidate>
@@ -29,6 +46,7 @@ $action = $isEdit ? 'index.php?page=diagnostics-edit&id=' . (int) $existing['id'
                 <?php endforeach; ?>
             </select>
             <?php if ($patients === []): ?><p class="hint">Aucun patient : confirmez d'abord un rendez-vous.</p><?php endif; ?>
+            <?php if ($patients !== [] && $previous === null): ?><p class="hint">Le rappel du dernier diagnostic s'affiche quand le patient est présélectionné : utilisez « Nouveau suivi » depuis la liste des diagnostics.</p><?php endif; ?>
         <?php endif; ?>
         <?php echo fieldError($errors, 'patient_id'); ?>
     </div>
@@ -60,6 +78,31 @@ $action = $isEdit ? 'index.php?page=diagnostics-edit&id=' . (int) $existing['id'
             </select>
             <?php echo fieldError($errors, 'stage'); ?>
         </div>
+    </div>
+
+    <div class="form-row">
+        <div class="field<?php echo hasError($errors, 'niveau_gravite'); ?>">
+            <label for="niveau_gravite">Niveau de gravité</label>
+            <select id="niveau_gravite" name="niveau_gravite" required>
+                <?php foreach ($gravityLevels as $level => $label): ?>
+                    <option value="<?php echo (int) $level; ?>" <?php echo $form['niveau_gravite'] === (string) $level ? 'selected' : ''; ?>><?php echo (int) $level; ?> / 4 · <?php echo e($label); ?></option>
+                <?php endforeach; ?>
+            </select>
+            <p class="hint">Sert à calculer l'évolution : amélioration, stable ou aggravation par rapport à la fiche précédente.</p>
+            <?php echo fieldError($errors, 'niveau_gravite'); ?>
+        </div>
+    </div>
+
+    <div class="field<?php echo hasError($errors, 'symptomes_cles'); ?>">
+        <label for="symptomes_cles">Symptômes clés <span class="optional">(facultatif)</span></label>
+        <textarea id="symptomes_cles" name="symptomes_cles" maxlength="2000" rows="3" placeholder="Un symptôme par ligne ou séparés par des virgules"><?php echo e($form['symptomes_cles']); ?></textarea>
+        <?php echo fieldError($errors, 'symptomes_cles'); ?>
+    </div>
+
+    <div class="field<?php echo hasError($errors, 'traitement_prescrit'); ?>">
+        <label for="traitement_prescrit">Médicaments prescrits <span class="optional">(facultatif)</span></label>
+        <textarea id="traitement_prescrit" name="traitement_prescrit" maxlength="2000" rows="3" placeholder="Un médicament par ligne ou séparés par des virgules"><?php echo e($form['traitement_prescrit']); ?></textarea>
+        <?php echo fieldError($errors, 'traitement_prescrit'); ?>
     </div>
 
     <div class="field<?php echo hasError($errors, 'summary'); ?>">

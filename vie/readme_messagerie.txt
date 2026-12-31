@@ -4,7 +4,7 @@ DEJA INCLUS DANS CE ZIP : tout le code, config.php (avec chargement de config.lo
 config.local.example.php, .gitignore, migration SQL.
 
 A FAIRE :
-1) Base de données (phpMyAdmin > base projetv > onglet SQL), UNE SEULE FOIS :
+1) Base de données (phpMyAdmin > base basaP > onglet SQL), UNE SEULE FOIS :
    - base déjà existante : exécuter database/migration_messagerie.sql
    - base inexistante : importer database/database.sql (contient tout)
 2) Compte gratuit sur pusher.com > Channels > Create app (cluster eu)

@@ -52,11 +52,13 @@ $isMe = $target->getId() === $user->getId();
                 <div><dt>Patient lié</dt><dd><?php echo $patient !== null ? e($patient->getFullName()) : 'Aucun patient lié'; ?></dd></div>
                 <div><dt>Lien</dt><dd><?php echo e($target->getRelationship() !== '' ? $target->getRelationship() : '—'); ?></dd></div>
                 <div><dt>Partage</dt><dd>
-                    <?php echo $target->isShareAppointments() ? 'Rendez-vous · ' : ''; ?>
-                    <?php echo $target->isShareMedications() ? 'Médicaments · ' : ''; ?>
-                    <?php echo $target->isShareDiagnostics() ? 'Mises à jour · ' : ''; ?>
-                    <?php echo $target->isShareDocuments() ? 'Documents' : ''; ?>
-                    <?php echo (!$target->isShareAppointments() && !$target->isShareMedications() && !$target->isShareDocuments() && !$target->isShareDiagnostics()) ? 'Rien de partagé' : ''; ?>
+                    <?php $shared = array_filter([
+                        $target->isShareAppointments() ? 'Rendez-vous' : null,
+                        $target->isShareDiagnostics() ? 'Mises à jour' : null,
+                        $target->isShareDocuments() ? 'Analyses' : null,
+                        $target->isShareMessages() ? 'Messagerie' : null,
+                    ]); ?>
+                    <?php echo $shared !== [] ? e(implode(' · ', $shared)) : 'Rien de partagé'; ?>
                 </dd></div>
                 <div><dt>Accès jusqu'au</dt><dd><?php echo e($target->getAccessExpiresAt() !== '' ? formatDate($target->getAccessExpiresAt()) : 'Sans limite'); ?></dd></div>
                 <div><dt>État de l'accès</dt><dd><?php echo $target->getAccessRevokedAt() !== '' ? 'Révoqué le ' . e(formatDate($target->getAccessRevokedAt())) : 'Autorisé'; ?></dd></div>

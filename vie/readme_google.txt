@@ -1,7 +1,7 @@
 GOOGLE AGENDA + VISIO JITSI — mode d'emploi
 
 1) BASE DE DONNEES (une seule fois)
-   phpMyAdmin > base projetv > onglet SQL > coller database/migration_calendar.sql > Exécuter.
+   phpMyAdmin > base basaP > onglet SQL > coller database/migration_calendar.sql > Exécuter.
    Contrôle : SHOW TABLES;  doit lister google_accounts et calendar_events,
               SHOW COLUMNS FROM appointments LIKE 'meeting_url';  doit renvoyer une ligne.
    IMPORTANT : sans cette migration, la page Rendez-vous affiche une erreur.

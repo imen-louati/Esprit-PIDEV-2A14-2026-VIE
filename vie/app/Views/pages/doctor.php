@@ -89,3 +89,5 @@ $fullName = $user->getFullName();
         </section>
     </div>
 </div>
+
+<?php require __DIR__ . '/../partials/funding-widget.php'; ?>

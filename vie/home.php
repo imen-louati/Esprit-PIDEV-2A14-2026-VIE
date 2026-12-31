@@ -3,6 +3,7 @@ require_once __DIR__ . '/includes/bootstrap.php';
 
 $pageTitle = 'VIE — Votre santé. Votre parcours. Notre mission.';
 $currentPage = 'home';
+$funding = \App\Models\FundingModel::publicData();
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -143,6 +144,24 @@ $currentPage = 'home';
                         <h2>Événements</h2>
                         <p>Sensibilisation, dépistage et rencontres avec les professionnels de santé.</p>
                     </div>
+                    <?php if ($funding['events'] !== []): ?>
+                        <div class="event-stack">
+                            <?php foreach ($funding['events'] as $ev): ?>
+                                <article class="event glass">
+                                    <div class="date-badge"><b><?php echo e(dayNumber($ev['event_date'])); ?></b><span><?php echo e(monthShort($ev['event_date'])); ?></span></div>
+                                    <div>
+                                        <span class="tag"><?php echo e(eventTypeLabel($ev['type'])); ?></span>
+                                        <h3><?php echo e($ev['titre']); ?></h3>
+                                        <p><?php echo e(mb_strimwidth($ev['description'], 0, 160, '…')); ?></p>
+                                        <div class="meta">
+                                            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><?php echo e(formatDateTime($ev['event_date'])); ?></span>
+                                            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg><?php echo e($ev['lieu']); ?></span>
+                                        </div>
+                                    </div>
+                                </article>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php else: ?>
                     <div class="event-stack">
                         <article class="event glass">
                             <div class="event-icon">
@@ -178,6 +197,25 @@ $currentPage = 'home';
                             </div>
                         </article>
                     </div>
+                    <?php endif; ?>
+                    <div class="home-support">
+                        <a class="btn btn-primary btn-sm" href="index.php?page=event-propose">Proposer un événement</a>
+                        <a class="btn btn-ghost btn-sm" href="index.php?page=donate">Faire un don</a>
+                    </div>
+                    <?php if ($funding['sponsors'] !== []): ?>
+                        <div class="home-sponsors">
+                            <small>Nos partenaires</small>
+                            <div class="sponsor-chips">
+                                <?php foreach ($funding['sponsors'] as $sp): ?>
+                                    <?php if ($sp['website'] !== null): ?>
+                                        <a class="sponsor-chip glass" href="<?php echo e($sp['website']); ?>" target="_blank" rel="noopener noreferrer"><?php echo e($sp['nom']); ?></a>
+                                    <?php else: ?>
+                                        <span class="sponsor-chip glass"><?php echo e($sp['nom']); ?></span>
+                                    <?php endif; ?>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                    <?php endif; ?>
                 </div>
             </div>
         </section>

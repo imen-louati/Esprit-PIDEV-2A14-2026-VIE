@@ -100,6 +100,103 @@ function hasError(array $errors, string $key): string
     return isset($errors[$key]) ? ' has-error' : '';
 }
 
+function formatMoney($value): string
+{
+    return number_format((float) $value, 2, ',', ' ') . ' TND';
+}
+
+function formatDateTime(?string $value): string
+{
+    return formatDate($value, true);
+}
+
+function eventTypeLabel(string $type): string
+{
+    return \App\Core\FundingValidator::EVENT_TYPES[$type] ?? $type;
+}
+
+function eventStatusLabel(string $status): string
+{
+    $labels = ['pending' => 'En attente', 'published' => 'Publié', 'rejected' => 'Refusé', 'cancelled' => 'Annulé'];
+    return $labels[$status] ?? $status;
+}
+
+function eventStatusBadge(string $status): string
+{
+    $classes = ['pending' => 'b-amber', 'published' => 'b-green', 'rejected' => 'b-red', 'cancelled' => 'b-gray'];
+    return $classes[$status] ?? 'b-gray';
+}
+
+function sponsorStatusLabel(string $status): string
+{
+    return $status === 'active' ? 'Actif' : 'Inactif';
+}
+
+function sponsorStatusBadge(string $status): string
+{
+    return $status === 'active' ? 'b-green' : 'b-gray';
+}
+
+function donationStatusLabel(string $status): string
+{
+    $labels = ['pending' => 'En attente', 'confirmed' => 'Confirmé', 'rejected' => 'Refusé'];
+    return $labels[$status] ?? $status;
+}
+
+function donationStatusBadge(string $status): string
+{
+    $classes = ['pending' => 'b-amber', 'confirmed' => 'b-green', 'rejected' => 'b-red'];
+    return $classes[$status] ?? 'b-gray';
+}
+
+function dayNumber(string $value): string
+{
+    try {
+        return (new DateTimeImmutable($value))->format('d');
+    } catch (Exception $e) {
+        return '--';
+    }
+}
+
+function monthShort(string $value): string
+{
+    $months = ['JANV', 'FÉVR', 'MARS', 'AVR', 'MAI', 'JUIN', 'JUIL', 'AOÛT', 'SEPT', 'OCT', 'NOV', 'DÉC'];
+    try {
+        return $months[(int) (new DateTimeImmutable($value))->format('n') - 1];
+    } catch (Exception $e) {
+        return '---';
+    }
+}
+
+function seatsLeft(array $event): ?int
+{
+    if (!isset($event['capacite']) || $event['capacite'] === null) {
+        return null;
+    }
+    return max(0, (int) $event['capacite'] - (int) ($event['registered'] ?? 0));
+}
+
+function seatsLabel(array $event): string
+{
+    $left = seatsLeft($event);
+    if ($left === null) {
+        return (int) ($event['registered'] ?? 0) . ' inscrit(s) · places illimitées';
+    }
+    if ($left === 0) {
+        return 'Complet (' . (int) $event['capacite'] . ' places)';
+    }
+    return $left . ' place(s) restante(s) sur ' . (int) $event['capacite'];
+}
+
+function goalPercent($collected, $goal): int
+{
+    $goal = (float) $goal;
+    if ($goal <= 0) {
+        return 0;
+    }
+    return (int) min(100, round((float) $collected / $goal * 100));
+}
+
 function appointmentStatusLabel(string $s): string
 {
     $l = ['pending' => 'En attente', 'confirmed' => 'Confirmé', 'declined' => 'Refusé', 'cancelled' => 'Annulé', 'done' => 'Terminé'];
@@ -115,4 +212,54 @@ function appointmentStatusBadge(string $s): string
 function modeLabel(string $m): string
 {
     return $m === 'teleconsultation' ? 'Téléconsultation' : 'En cabinet';
+}
+
+function gravityLabel(int $level): string
+{
+    $l = [1 => 'Faible', 2 => 'Modéré', 3 => 'Élevé', 4 => 'Critique'];
+    return $l[$level] ?? 'Faible';
+}
+
+/** Jauge de gravité à 4 segments : « Élevé (3/4) ». */
+function gravityGauge(int $level): string
+{
+    $level = max(1, min(4, $level));
+    $bars = '';
+    for ($i = 1; $i <= 4; $i++) {
+        $bars .= '<i' . ($i <= $level ? ' class="on"' : '') . '></i>';
+    }
+    return '<span class="gauge g-' . $level . '" title="Gravité ' . $level . '/4">'
+        . '<span class="gauge-bars" aria-hidden="true">' . $bars . '</span>'
+        . '<span class="gauge-text">' . e(gravityLabel($level)) . ' (' . $level . '/4)</span></span>';
+}
+
+function evolutionLabel(string $s): string
+{
+    $l = ['initial' => 'Initial', 'amelioration' => 'Amélioration', 'stable' => 'Stable', 'aggravation' => 'Aggravation'];
+    return $l[$s] ?? $s;
+}
+
+function evolutionBadge(string $s): string
+{
+    $c = ['initial' => 'b-gray', 'amelioration' => 'b-green', 'stable' => 'b-blue', 'aggravation' => 'b-red'];
+    return $c[$s] ?? 'b-gray';
+}
+
+/** « +1 niveau », « −2 niveaux », « inchangé » : écart de gravité entre deux fiches. */
+function gravityDeltaLabel(int $delta): string
+{
+    if ($delta === 0) {
+        return 'inchangé';
+    }
+    $n = abs($delta);
+    return ($delta > 0 ? '+' : '−') . $n . ' niveau' . ($n > 1 ? 'x' : '');
+}
+
+/** Taille lisible d'un fichier : « 340 Ko », « 2,4 Mo ». */
+function formatFileSize(int $bytes): string
+{
+    if ($bytes >= 1048576) {
+        return str_replace('.', ',', (string) round($bytes / 1048576, 1)) . ' Mo';
+    }
+    return max(1, (int) round($bytes / 1024)) . ' Ko';
 }
