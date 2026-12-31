@@ -2,8 +2,10 @@
 use App\Controllers\AdminBlogController;
 use App\Controllers\AdminCommentController;
 use App\Controllers\AdminReactionController;
+use App\Controllers\ArticleAdminController;
 use App\Controllers\AlimentationController;
 use App\Controllers\AppointmentsController;
+use App\Controllers\ArticlesController;
 use App\Controllers\AuthController;
 use App\Controllers\BlogController;
 use App\Controllers\CarteController;
@@ -79,6 +81,12 @@ return [
     'carte-points' => [CarteController::class, 'points'],
     'carte-nearest' => [CarteController::class, 'nearest'],
     'carte-order' => [CarteController::class, 'order'],
+
+    // Module 3: Articles
+    'articles' => [ArticlesController::class, 'index'],
+    'article' => [ArticlesController::class, 'show'],
+    'articles-admin' => [ArticleAdminController::class, 'index'],
+    'articles-save' => [ArticleAdminController::class, 'save'],
 
     // Module 6 : Blog & Réaction, Front-Office (lecture publique, écriture patient / proche)
     'blog' => [BlogController::class, 'index'],

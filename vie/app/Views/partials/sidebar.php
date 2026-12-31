@@ -52,6 +52,11 @@ $menus = [
     ],
 ];
 $items = $menus[$role] ?? [];
+if ($role === 'admin') {
+    $items[] = ['articles-admin', 'Articles', 'i-news'];
+} elseif (in_array($role, ['medecin', 'patient', 'proche'], true)) {
+    $items[] = ['articles', 'Articles', 'i-news'];
+}
 $homeKey = $items !== [] ? $items[0][0] : 'login';
 $activeKey = $currentPage;
 if (in_array($currentPage, ['users-show', 'users-create', 'users-edit'], true)) {
