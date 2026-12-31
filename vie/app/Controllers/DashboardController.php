@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Models\FundingModel;
+
 class DashboardController extends Controller
 {
     protected string $page = 'dashboard';
@@ -80,6 +82,23 @@ class DashboardController extends Controller
             'pending' => $pending,
             'recentLogins' => $recentLogins,
             'donut' => $donut,
+            'funding' => $this->fundingStats(),
         ]);
+    }
+
+    private function fundingStats(): ?array
+    {
+        try {
+            return [
+                'collected' => FundingModel::totalConfirmed($this->db),
+                'pendingDonations' => (int) $this->db->query("SELECT COUNT(*) FROM dons WHERE status = 'pending'")->fetchColumn(),
+                'pendingEvents' => (int) $this->db->query("SELECT COUNT(*) FROM evenements WHERE status = 'pending'")->fetchColumn(),
+                'upcomingEvents' => (int) $this->db->query("SELECT COUNT(*) FROM evenements WHERE status = 'published' AND event_date >= NOW()")->fetchColumn(),
+                'activeSponsors' => (int) $this->db->query("SELECT COUNT(*) FROM sponsors WHERE status = 'active'")->fetchColumn(),
+            ];
+        } catch (\Throwable $e) {
+            error_log('Dashboard funding stats failed: ' . $e->getMessage());
+            return null;
+        }
     }
 }

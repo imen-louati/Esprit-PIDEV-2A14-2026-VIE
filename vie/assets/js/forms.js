@@ -112,9 +112,9 @@
                 return problem;
             }
         }
-        if (field.type === 'date') {
+        if (field.type === 'date' || field.type === 'datetime-local') {
             if (field.min && value < field.min) {
-                return 'Date trop ancienne.';
+                return field.getAttribute('data-error-min') || 'Date trop ancienne.';
             }
             if (field.max && value > field.max) {
                 return 'La date ne peut pas être dans le futur.';

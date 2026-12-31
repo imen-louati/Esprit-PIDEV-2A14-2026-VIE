@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Core\Flash;
 use App\Core\Validator;
+use App\Models\FundingModel;
 
 class PatientController extends Controller
 {
@@ -13,7 +14,7 @@ class PatientController extends Controller
 
     public function index(): void
     {
-        $stmt = $this->db->prepare("SELECT id, first_name, last_name, email, phone, relationship, share_appointments, share_medications, share_documents,
+        $stmt = $this->db->prepare("SELECT id, first_name, last_name, email, phone, relationship, share_appointments, share_medications, share_documents, share_diagnostics, share_messages,
                 access_expires_at, access_revoked_at
             FROM users WHERE role = 'proche' AND patient_id = :patient_id ORDER BY id ASC");
         $stmt->execute(['patient_id' => $this->user->getId()]);
@@ -34,11 +35,26 @@ class PatientController extends Controller
             $age = (int) (new \DateTimeImmutable($this->user->getBirthDate()))->diff(new \DateTimeImmutable('today'))->y;
         }
 
+        $stmt = $this->db->prepare("SELECT a.starts_at, a.mode, a.status, d.first_name, d.last_name, d.speciality
+            FROM appointments a JOIN users d ON d.id = a.doctor_id
+            WHERE a.patient_id = :id AND a.status IN ('pending','confirmed') AND a.starts_at >= NOW()
+            ORDER BY a.starts_at ASC LIMIT 1");
+        $stmt->execute(['id' => $this->user->getId()]);
+        $nextAppointment = $stmt->fetch() ?: null;
+
+        $stmt = $this->db->prepare('SELECT g.title, g.created_at, d.first_name, d.last_name FROM diagnostics g
+            JOIN users d ON d.id = g.doctor_id WHERE g.patient_id = :id ORDER BY g.created_at DESC, g.id DESC LIMIT 1');
+        $stmt->execute(['id' => $this->user->getId()]);
+        $lastDiagnostic = $stmt->fetch() ?: null;
+
         $this->render('patient', [
             'proches' => $proches,
             'activeProche' => $activeProche,
             'today' => $today,
             'age' => $age,
+            'community' => FundingModel::widgetData($this->db),
+            'nextAppointment' => $nextAppointment,
+            'lastDiagnostic' => $lastDiagnostic,
         ]);
     }
 
@@ -70,11 +86,13 @@ class PatientController extends Controller
             $this->redirect('patient');
         }
 
-        $stmt = $this->db->prepare('UPDATE users SET share_appointments = :a, share_medications = :m, share_documents = :d, access_expires_at = :expires WHERE id = :id');
+        $stmt = $this->db->prepare('UPDATE users SET share_appointments = :a, share_medications = :m, share_documents = :d, share_diagnostics = :g, share_messages = :s, access_expires_at = :expires WHERE id = :id');
         $stmt->execute([
             'a' => $this->post('share_appointments') === '1' ? 1 : 0,
             'm' => $this->post('share_medications') === '1' ? 1 : 0,
             'd' => $this->post('share_documents') === '1' ? 1 : 0,
+            'g' => $this->post('share_diagnostics') === '1' ? 1 : 0,
+            's' => $this->post('share_messages') === '1' ? 1 : 0,
             'expires' => $this->nullIfEmpty($expires),
             'id' => $procheId,
         ]);
