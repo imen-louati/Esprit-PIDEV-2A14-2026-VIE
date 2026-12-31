@@ -77,8 +77,6 @@ $fullName = $user->getFullName();
                                 <label class="perm-line"><span>Rendez-vous</span><span class="switch"><input type="checkbox" name="share_appointments" value="1" <?php echo (int) $proche['share_appointments'] === 1 ? 'checked' : ''; ?>><span></span></span></label>
                                 <label class="perm-line"><span>Médicaments</span><span class="switch"><input type="checkbox" name="share_medications" value="1" <?php echo (int) $proche['share_medications'] === 1 ? 'checked' : ''; ?>><span></span></span></label>
                                 <label class="perm-line"><span>Documents</span><span class="switch"><input type="checkbox" name="share_documents" value="1" <?php echo (int) $proche['share_documents'] === 1 ? 'checked' : ''; ?>><span></span></span></label>
-                                <label class="perm-line"><span>Mises à jour</span><span class="switch"><input type="checkbox" name="share_diagnostics" value="1" <?php echo (int) $proche['share_diagnostics'] === 1 ? 'checked' : ''; ?>><span></span></span></label>
-                                <label class="perm-line"><span>Messagerie</span><span class="switch"><input type="checkbox" name="share_messages" value="1" <?php echo (int) $proche['share_messages'] === 1 ? 'checked' : ''; ?>><span></span></span></label>
                                 <div class="field">
                                     <label for="exp-<?php echo (int) $proche['id']; ?>">Accès valable jusqu'au <span class="optional">(vide = sans limite)</span></label>
                                     <input id="exp-<?php echo (int) $proche['id']; ?>" type="date" name="access_expires_at" min="<?php echo e($today); ?>" value="<?php echo e((string) $proche['access_expires_at']); ?>">
@@ -109,27 +107,8 @@ $fullName = $user->getFullName();
         </section>
 
         <section class="card">
-            <div class="card-head"><h2>Prochain rendez-vous</h2><a class="link" href="index.php?page=appointments">Gérer</a></div>
-            <?php if ($nextAppointment === null): ?>
-                <div class="empty-inline">Aucun rendez-vous planifié.</div>
-            <?php else: ?>
-                <div class="mini">
-                    <span class="avatar av-violet"><?php echo e(initials($nextAppointment['first_name'] . ' ' . $nextAppointment['last_name'])); ?></span>
-                    <div class="grow"><strong>Dr <?php echo e($nextAppointment['first_name'] . ' ' . $nextAppointment['last_name']); ?></strong>
-                        <small><?php echo e(formatDate($nextAppointment['starts_at'], true)); ?> · <?php echo e(modeLabel($nextAppointment['mode'])); ?></small></div>
-                    <span class="badge <?php echo e(appointmentStatusBadge($nextAppointment['status'])); ?>"><?php echo e(appointmentStatusLabel($nextAppointment['status'])); ?></span>
-                </div>
-            <?php endif; ?>
-        </section>
-
-        <section class="card">
-            <div class="card-head"><h2>Dernier diagnostic</h2><a class="link" href="index.php?page=diagnostics">Voir tout</a></div>
-            <?php if ($lastDiagnostic === null): ?>
-                <div class="empty-inline">Aucun diagnostic enregistré.</div>
-            <?php else: ?>
-                <strong><?php echo e($lastDiagnostic['title']); ?></strong>
-                <p class="muted">Dr <?php echo e($lastDiagnostic['first_name'] . ' ' . $lastDiagnostic['last_name']); ?> · <?php echo e(formatDate($lastDiagnostic['created_at'])); ?></p>
-            <?php endif; ?>
+            <div class="card-head"><h2>Prochain rendez-vous</h2></div>
+            <div class="empty-inline">Aucun rendez-vous planifié.</div>
         </section>
 
         <section class="card">
@@ -138,5 +117,3 @@ $fullName = $user->getFullName();
         </section>
     </div>
 </div>
-
-<?php require __DIR__ . '/../partials/funding-widget.php'; ?>

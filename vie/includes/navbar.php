@@ -18,7 +18,6 @@ $spacePage = \App\Core\Security::homePage((string) ($_SESSION['role'] ?? ''));
             <li><a href="home.php#categories">Catégories</a></li>
             <li><a href="home.php#actualites">Actualités</a></li>
             <li><a href="home.php#evenements">Événements</a></li>
-            <li><a class="<?php echo navActive('blog', $currentPage); ?>" href="index.php?page=blog">Blog</a></li>
             <li><a href="home.php#espaces">Espaces</a></li>
             <?php if ($isLogged): ?>
                 <li><a class="btn btn-primary btn-sm" href="index.php?page=<?php echo e($spacePage); ?>">Mon espace</a></li>

@@ -22,7 +22,6 @@ final class Validator
     public const RELATIONSHIPS = ['Conjoint(e)', 'Parent', 'Enfant', 'Frère / Sœur', 'Ami(e)', 'Autre'];
     public const CANCER_TYPES = ['Sein', 'Poumon', 'Leucémie', 'Colorectal', 'Prostate', 'Peau', 'Autre'];
     public const STAGES = ['Stade 0', 'Stade I', 'Stade II', 'Stade III', 'Stade IV', 'Non précisé'];
-    public const APPOINTMENT_MODES = ['presentiel', 'teleconsultation'];
 
     public static function name(string $value, string $label): ?string
     {
@@ -122,43 +121,5 @@ final class Validator
     public static function shareCode(string $value): ?string
     {
         return preg_match('/^CC-[A-Z0-9]{4}-[0-9]{2}$/', $value) ? null : 'Format attendu : CC-XXXX-00.';
-    }
-
-    public static function parseDateTime(string $value): ?\DateTimeImmutable
-    {
-        $d = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $value);
-        return ($d !== false && $d->format('Y-m-d\TH:i') === $value) ? $d : null;
-    }
-
-    public static function appointmentDateTime(string $value): ?string
-    {
-        $d = self::parseDateTime($value);
-        if ($d === null) {
-            return 'Date et heure invalides.';
-        }
-        $now = new \DateTimeImmutable();
-        if ($d <= $now) {
-            return 'Le rendez-vous doit être dans le futur.';
-        }
-        if ($d > $now->modify('+1 year')) {
-            return 'Le rendez-vous doit avoir lieu dans les 12 prochains mois.';
-        }
-        $hour = (int) $d->format('G');
-        if ($hour < 8 || $hour >= 18) {
-            return 'Les consultations ont lieu entre 8 h et 18 h.';
-        }
-        return null;
-    }
-
-    public static function reason(string $value): ?string
-    {
-        $l = mb_strlen($value);
-        return ($l < 5 || $l > 255) ? 'Le motif doit contenir entre 5 et 255 caractères.' : null;
-    }
-
-    public static function text(string $value, string $label, int $min, int $max): ?string
-    {
-        $l = mb_strlen($value);
-        return ($l < $min || $l > $max) ? $label . ' : entre ' . $min . ' et ' . $max . ' caractères.' : null;
     }
 }
