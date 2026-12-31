@@ -5,7 +5,9 @@ namespace App\Controllers;
 use App\Core\Flash;
 use App\Core\FundingValidator;
 use App\Core\Payment\PaymentService;
+use App\Core\ReceiptService;
 use App\Core\Security;
+use App\Models\DonationAnalytics;
 use App\Models\FundingModel;
 
 class DonationsController extends Controller
@@ -244,6 +246,30 @@ class DonationsController extends Controller
             Flash::set('error', 'Vérification impossible : passerelle injoignable.');
         }
         $this->redirect('donations');
+    }
+
+    /** Métier avancé : tableau de bord d'analyse des dons (indicateurs, tendance, prévision, graphiques). */
+    public function analytics(): void
+    {
+        $months = (int) $this->get('months');
+        $eventId = (int) $this->get('event');
+
+        $this->title = 'Analyse des dons | VIE Admin';
+        $this->render('donations-analytics', [
+            'a' => DonationAnalytics::build($this->db, $months > 0 ? $months : 12, $eventId),
+            'events' => FundingModel::eventsForSelect($this->db),
+        ]);
+    }
+
+    /** Reçu PDF de n'importe quel don confirmé (administrateur). */
+    public function receiptPdf(): void
+    {
+        $receipt = ReceiptService::forDonation($this->db, (int) $this->get('id'));
+        if ($receipt === null) {
+            Flash::set('error', 'Reçu indisponible : don introuvable ou non confirmé.');
+            $this->redirect('donations');
+        }
+        ReceiptService::send($receipt['filename'], $receipt['pdf'], $this->get('view') === '1');
     }
 
     public function export(): void

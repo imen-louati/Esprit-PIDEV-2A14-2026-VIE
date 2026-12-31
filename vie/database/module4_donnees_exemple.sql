@@ -1,6 +1,6 @@
 -- Données d'exemple facultatives du module 4 (centres, sponsors, événements, dons).
 -- À importer UNE SEULE FOIS, après database.sql, sur une base neuve. Aucun utilisateur n'est créé.
-USE basaP;
+USE BaseDeVie;
 
 INSERT INTO centres (id, nom, ville) VALUES
     (1, 'Institut Salah Azaiez', 'Tunis'),

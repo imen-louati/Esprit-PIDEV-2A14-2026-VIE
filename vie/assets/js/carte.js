@@ -8,12 +8,17 @@
         products: mapEl.getAttribute('data-url-products'),
         points: mapEl.getAttribute('data-url-points'),
         nearest: mapEl.getAttribute('data-url-nearest'),
+        best: mapEl.getAttribute('data-url-best'),
         order: mapEl.getAttribute('data-url-order')
     };
     var csrf = mapEl.getAttribute('data-csrf');
     var select = document.getElementById('produit');
     var message = document.getElementById('carte-msg');
     var nearestBtn = document.getElementById('btn-proche');
+    var bestBtn = document.getElementById('btn-best');
+    var profileSelect = document.getElementById('profil');
+    var rankingBox = document.getElementById('classement');
+    var rankingList = document.getElementById('classement-liste');
 
     var map = L.map(mapEl).setView([36.8065, 10.1815], 11);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -24,6 +29,8 @@
     var layer = L.layerGroup().addTo(map);
     var markers = {};
     var position = null;
+    var scores = {};
+    var bestId = null;
 
     function say(text, isError) {
         message.textContent = text || '';
@@ -62,6 +69,9 @@
         }
         if (idAlim > 0) {
             line(box, 'Prix : ' + Number(point.prix).toFixed(3) + ' TND — Stock : ' + point.stock);
+            if (scores[point.id_pv] !== undefined) {
+                line(box, 'Score : ' + scores[point.id_pv] + ' / 100' + (point.id_pv === bestId ? ' — meilleur choix' : ''), 'strong');
+            }
             if (Number(point.stock) > 0) {
                 var btn = document.createElement('button');
                 btn.type = 'button';
@@ -96,7 +106,8 @@
             layer.clearLayers();
             markers = {};
             points.forEach(function (point) {
-                markers[point.id_pv] = L.marker([point.latitude, point.longitude])
+                var icon = new L.Icon.Default(point.id_pv === bestId ? { className: 'is-best' } : {});
+                markers[point.id_pv] = L.marker([point.latitude, point.longitude], { icon: icon })
                     .bindPopup(popup(point, idAlim))
                     .addTo(layer);
             });
@@ -144,8 +155,56 @@
         });
     }
 
+    function resetBest() {
+        scores = {};
+        bestId = null;
+        rankingBox.hidden = true;
+        rankingList.textContent = '';
+    }
+
+    function showRanking(ranking) {
+        rankingList.textContent = '';
+        ranking.forEach(function (item) {
+            var li = document.createElement('li');
+            li.className = 'classement-item' + (item.id_pv === bestId ? ' is-best' : '');
+
+            var head = document.createElement('div');
+            head.className = 'classement-head';
+            var title = document.createElement('div');
+            line(title, '#' + item.rang + ' ' + item.nom, 'strong');
+            line(title, item.ville + ' · ' + Number(item.prix).toFixed(3) + ' TND · ' + Number(item.distance_km).toFixed(1) + ' km · stock ' + item.stock, 'small');
+            head.appendChild(title);
+            line(head, item.score + ' / 100', 'span').className = 'badge ' + (item.id_pv === bestId ? 'b-green' : 'b-gray');
+            li.appendChild(head);
+
+            var bar = document.createElement('div');
+            bar.className = 'classement-bar';
+            var fill = document.createElement('i');
+            fill.style.width = item.score + '%';
+            bar.appendChild(fill);
+            li.appendChild(bar);
+
+            line(li, 'Prix ' + item.detail.prix + ' % · Proximité ' + item.detail.distance + ' % · Stock ' + item.detail.stock + ' %', 'small');
+
+            var see = document.createElement('button');
+            see.type = 'button';
+            see.className = 'btn btn-sm btn-soft';
+            see.textContent = 'Voir sur la carte';
+            see.addEventListener('click', function () {
+                if (markers[item.id_pv]) {
+                    map.setView(markers[item.id_pv].getLatLng(), Math.max(map.getZoom(), 13));
+                    markers[item.id_pv].openPopup();
+                }
+            });
+            li.appendChild(see);
+            rankingList.appendChild(li);
+        });
+        rankingBox.hidden = ranking.length === 0;
+    }
+
     select.addEventListener('change', function () {
         position = null;
+        resetBest();
         say('');
         load().catch(function (err) { say(err.message, true); });
     });
@@ -155,6 +214,7 @@
             say('Géolocalisation non supportée par ce navigateur.', true);
             return;
         }
+        resetBest();
         say('Recherche de votre position…');
         navigator.geolocation.getCurrentPosition(function (pos) {
             position = { lat: pos.coords.latitude, lng: pos.coords.longitude };
@@ -177,6 +237,47 @@
                 if (markers[p.id_pv]) {
                     markers[p.id_pv].openPopup();
                 }
+            }).catch(function (err) { say(err.message, true); });
+        }, function () {
+            say('Position refusée ou indisponible.', true);
+        });
+    });
+
+    bestBtn.addEventListener('click', function () {
+        var idAlim = Number(select.value);
+        if (!idAlim) {
+            say('Choisissez d\'abord un produit pour obtenir un classement.', true);
+            return;
+        }
+        if (!navigator.geolocation) {
+            say('Géolocalisation non supportée par ce navigateur.', true);
+            return;
+        }
+        say('Recherche de votre position…');
+        navigator.geolocation.getCurrentPosition(function (pos) {
+            position = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+            var params = new URLSearchParams({ id_alim: idAlim, lat: position.lat, lng: position.lng, profil: profileSelect.value });
+            request(urls.best + '&' + params.toString()).then(function (res) {
+                if (!res.ok) {
+                    throw new Error(res.data.error || 'Calcul impossible.');
+                }
+                resetBest();
+                var best = res.data.best;
+                if (!best) {
+                    return load().then(function () {
+                        say('Aucun point de vente ne propose ce produit en stock.', true);
+                    });
+                }
+                res.data.ranking.forEach(function (item) { scores[item.id_pv] = item.score; });
+                bestId = best.id_pv;
+                return load().then(function () {
+                    showRanking(res.data.ranking);
+                    say('Meilleur choix : ' + best.nom + ' — score ' + best.score + ' / 100 (' + res.data.candidats + ' point' + (res.data.candidats > 1 ? 's' : '') + ' en stock comparé' + (res.data.candidats > 1 ? 's' : '') + ')');
+                    map.fitBounds([[position.lat, position.lng], [best.latitude, best.longitude]], { padding: [60, 60] });
+                    if (markers[best.id_pv]) {
+                        markers[best.id_pv].openPopup();
+                    }
+                });
             }).catch(function (err) { say(err.message, true); });
         }, function () {
             say('Position refusée ou indisponible.', true);

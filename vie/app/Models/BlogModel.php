@@ -117,31 +117,31 @@ class BlogModel
         $stmt->execute(['titre' => $titre, 'contenu' => $contenu, 'id' => $id]);
     }
 
-    /** Modification par l'administrateur : il choisit le statut ; la raison n'est gardée que si le blog reste refusé. */
+    /** Modification par l'administrateur : il choisit le statut ; le motif n'est gardé que si le blog reste refusé. */
     public function updateByAdmin(int $id, string $titre, string $contenu, string $statut): void
     {
         $stmt = $this->db->prepare(
             "UPDATE blog
              SET titre = :titre, contenu = :contenu, statut = :statut,
-                 raison_refus = CASE WHEN :statut_raison = 'refuse' THEN raison_refus ELSE NULL END
+                 raison_refus = CASE WHEN :statut_motif = 'refuse' THEN raison_refus ELSE NULL END
              WHERE id_blog = :id"
         );
         $stmt->execute([
             'titre' => $titre,
             'contenu' => $contenu,
             'statut' => $statut,
-            'statut_raison' => $statut,
+            'statut_motif' => $statut,
             'id' => $id,
         ]);
     }
 
-    /** Décision de l'administrateur : 'publie' (accepter) ou 'refuse' (décliner, avec raison facultative). */
-    public function moderate(int $id, string $statut, ?string $raison = null): void
+    /** Décision de l'administrateur : 'publie' (accepter) ou 'refuse' (décliner, avec motif facultatif). */
+    public function moderate(int $id, string $statut, ?string $motif = null): void
     {
-        $stmt = $this->db->prepare('UPDATE blog SET statut = :statut, raison_refus = :raison WHERE id_blog = :id');
+        $stmt = $this->db->prepare('UPDATE blog SET statut = :statut, raison_refus = :motif WHERE id_blog = :id');
         $stmt->execute([
             'statut' => $statut,
-            'raison' => $statut === 'refuse' ? $raison : null,
+            'motif' => $statut === 'refuse' ? $motif : null,
             'id' => $id,
         ]);
     }
@@ -151,6 +151,7 @@ class BlogModel
     {
         $stmt = $this->db->prepare('DELETE FROM blog WHERE id_blog = :id');
         $stmt->execute(['id' => $id]);
+        (new AlertModel())->purgeOrphans(); // efface aussi les citations gardées dans les signalements
     }
 
     /** Pour la règle métier « 3 blogs maximum par jour et par utilisateur ». */
@@ -159,6 +160,27 @@ class BlogModel
         $stmt = $this->db->prepare('SELECT COUNT(*) FROM blog WHERE id_auteur = :auteur AND created_at >= CURDATE()');
         $stmt->execute(['auteur' => $idAuteur]);
         return (int) $stmt->fetchColumn();
+    }
+
+    /**
+     * Métier « publications similaires » : blogs publiés (les plus récents) à comparer avec un blog donné.
+     * Jointure blog + users pour afficher l'auteur à côté du pourcentage.
+     */
+    public function findCandidates(int $excludeId, int $limit): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT b.id_blog, b.titre, b.contenu, b.created_at, b.id_auteur,
+                    u.first_name, u.last_name, u.role AS auteur_role
+             FROM blog b
+             JOIN users u ON u.id = b.id_auteur
+             WHERE b.statut = 'publie' AND b.id_blog <> :exclude
+             ORDER BY b.created_at DESC, b.id_blog DESC
+             LIMIT :limit"
+        );
+        $stmt->bindValue(':exclude', $excludeId, PDO::PARAM_INT);
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
     }
 
     /** Compteurs du tableau de bord administrateur. */

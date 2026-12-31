@@ -555,6 +555,35 @@ a.tag-sponsor:hover { text-decoration: underline; }
 .google-actions form { margin: 0; }
 .appt-extras { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
+/* ---- Analyse des dons (graphiques SVG serveur) ---- */
+.chart-wrap { width: 100%; overflow-x: auto; }
+.chart-svg { width: 100%; height: auto; display: block; min-width: 520px; }
+.chart-narrow .chart-svg { min-width: 0; max-width: 420px; }
+.chart-note { font-size: 12.5px; margin-top: 10px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend i, .legend-list i { width: 12px; height: 12px; border-radius: 4px; display: inline-block; flex: none; }
+.legend-dash { border: 2px dashed var(--pink); background: var(--soft-pink); }
+.donut-row { display: flex; align-items: center; gap: 26px; flex-wrap: wrap; }
+.donut-svg { width: 190px; height: 190px; flex: none; }
+.legend-list { display: grid; gap: 12px; flex: 1; min-width: 200px; }
+.legend-list li { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.legend-list li span { flex: 1; display: grid; }
+.legend-list li small { color: var(--muted); font-size: 12px; }
+.insights { display: grid; gap: 10px; }
+.insight { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: var(--bg); font-size: 13.5px; }
+.insight b { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; color: #fff; background: var(--blue); }
+.insight-good { background: var(--soft-green); }
+.insight-good b { background: var(--green); }
+.insight-warn { background: var(--soft-amber); }
+.insight-warn b { background: var(--amber); }
+.goal-list { display: grid; gap: 18px; }
+.goal-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+.goal-meta { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 8px; font-size: 12.5px; }
+@media print {
+    .chart-svg { min-width: 0; }
+}
+
 /* ===== Historique évolutif et comparaison des diagnostics ===== */
 .gauge { display: inline-flex; align-items: center; gap: 10px; --gc: var(--green); }
 .gauge.g-1 { --gc: var(--green); }
@@ -633,3 +662,16 @@ a.tag-sponsor:hover { text-decoration: underline; }
 .med-list li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--bg); font-weight: 600; color: var(--marine); }
 .med-list .ic { width: 18px; height: 18px; color: var(--blue); flex: none; }
 .med-source { margin-top: 10px; font-size: 12.5px; }
+
+/* Meilleur choix : repère mis en évidence et classement */
+.leaflet-marker-icon.is-best { filter: hue-rotate(140deg) saturate(1.6) drop-shadow(0 0 6px rgba(194, 24, 106, .55)); }
+.classement { margin-top: 20px; }
+.classement ol { list-style: none; display: grid; gap: 12px; margin-top: 12px; padding: 0; }
+.classement-item { display: grid; gap: 8px; padding: 14px 16px; border-radius: 16px; background: var(--bg); border: 1px solid var(--line); }
+.classement-item.is-best { border-color: var(--pink); background: #FFF5FA; }
+.classement-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.classement-head small { display: block; color: var(--muted); font-size: 12.5px; }
+.classement-item > small { color: var(--muted); font-size: 12px; }
+.classement-item .btn { justify-self: start; }
+.classement-bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.classement-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--blue), var(--pink)); }

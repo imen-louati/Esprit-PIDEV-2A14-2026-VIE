@@ -41,6 +41,7 @@ class CommentModel
     {
         $stmt = $this->db->prepare('DELETE FROM commentaire WHERE id_commentaire = :id');
         $stmt->execute(['id' => $id]);
+        (new AlertModel())->purgeOrphans(); // efface aussi les citations gardées dans le signalement
     }
 
     // ---------- READ ----------

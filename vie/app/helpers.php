@@ -214,6 +214,102 @@ function modeLabel(string $m): string
     return $m === 'teleconsultation' ? 'Téléconsultation' : 'En cabinet';
 }
 
+/** N° de reçu : REC-AAAA-000123 (année de création du don). */
+function donationReceiptNumber(array $don): string
+{
+    return 'REC-' . date('Y', strtotime((string) $don['created_at'])) . '-' . str_pad((string) $don['id'], 6, '0', STR_PAD_LEFT);
+}
+
+/** Code d'authenticité du reçu (HMAC) : permet de vérifier qu'un PDF n'a pas été falsifié. */
+function donationReceiptCode(array $don): string
+{
+    $config = require __DIR__ . '/../config.php';
+    $secret = (string) ($config['receipt_secret'] ?? '');
+    if ($secret === '') {
+        $secret = hash('sha256', 'vie-receipt|' . ($config['db']['name'] ?? '') . '|' . ($config['db']['pass'] ?? ''));
+    }
+    $payload = donationReceiptNumber($don) . '|' . number_format((float) $don['montant'], 3, '.', '') . '|' . ($don['confirmed_at'] ?? '');
+    return 'VIE-' . strtoupper(substr(hash_hmac('sha256', $payload, $secret), 0, 10));
+}
+
+/** Nombre entier (0 à 999 999 999) en lettres, français. */
+function frenchNumberWords(int $n): string
+{
+    if ($n === 0) {
+        return 'zéro';
+    }
+    $units = ['', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize'];
+    $tens = [2 => 'vingt', 3 => 'trente', 4 => 'quarante', 5 => 'cinquante', 6 => 'soixante'];
+
+    $below100 = function (int $x, bool $final) use ($units, $tens): string {
+        if ($x < 17) {
+            return $units[$x];
+        }
+        if ($x < 20) {
+            return 'dix-' . $units[$x - 10];
+        }
+        $t = intdiv($x, 10);
+        $u = $x % 10;
+        if ($t === 7 || $t === 9) {
+            $base = $t === 7 ? 'soixante' : 'quatre-vingt';
+            $rest = 10 + $u;
+            if ($t === 7) {
+                return $base . ($rest === 11 ? ' et onze' : '-' . ($rest < 17 ? $units[$rest] : 'dix-' . $units[$rest - 10]));
+            }
+            return $base . '-' . ($rest < 17 ? $units[$rest] : 'dix-' . $units[$rest - 10]);
+        }
+        if ($t === 8) {
+            return $u === 0 ? ($final ? 'quatre-vingts' : 'quatre-vingt') : 'quatre-vingt-' . $units[$u];
+        }
+        $w = $tens[$t];
+        if ($u === 0) {
+            return $w;
+        }
+        return $w . ($u === 1 ? ' et un' : '-' . $units[$u]);
+    };
+
+    $below1000 = function (int $x, bool $final) use ($below100, $units): string {
+        $h = intdiv($x, 100);
+        $r = $x % 100;
+        $out = '';
+        if ($h > 0) {
+            $out = ($h === 1 ? 'cent' : $units[$h] . ' cent') . ($h > 1 && $r === 0 && $final ? 's' : '');
+        }
+        if ($r > 0) {
+            $out .= ($out !== '' ? ' ' : '') . $below100($r, $final);
+        }
+        return $out;
+    };
+
+    $parts = [];
+    $millions = intdiv($n, 1000000);
+    $thousands = intdiv($n % 1000000, 1000);
+    $rest = $n % 1000;
+    if ($millions > 0) {
+        $parts[] = $below1000($millions, false) . ' million' . ($millions > 1 ? 's' : '');
+    }
+    if ($thousands > 0) {
+        $parts[] = ($thousands === 1 ? '' : $below1000($thousands, false) . ' ') . 'mille';
+    }
+    if ($rest > 0) {
+        $parts[] = $below1000($rest, true);
+    }
+    return trim(implode(' ', $parts));
+}
+
+/** Montant en lettres : « cent vingt dinars et cinq cents millimes ». */
+function amountInWords($amount): string
+{
+    $millimes = (int) round(((float) $amount) * 1000);
+    $dinars = intdiv($millimes, 1000);
+    $rest = $millimes % 1000;
+    $out = frenchNumberWords($dinars) . ' dinar' . ($dinars > 1 ? 's' : '');
+    if ($rest > 0) {
+        $out .= ' et ' . frenchNumberWords($rest) . ' millime' . ($rest > 1 ? 's' : '');
+    }
+    return $out;
+}
+
 function gravityLabel(int $level): string
 {
     $l = [1 => 'Faible', 2 => 'Modéré', 3 => 'Élevé', 4 => 'Critique'];

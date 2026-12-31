@@ -1,5 +1,5 @@
--- Module 4 seul, à importer sur une base basaP existante (ne touche pas à users).
-USE basaP;
+-- Module 4 seul, à importer sur une base BaseDeVie existante (ne touche pas à users).
+USE BaseDeVie;
 
 CREATE TABLE IF NOT EXISTS centres (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,

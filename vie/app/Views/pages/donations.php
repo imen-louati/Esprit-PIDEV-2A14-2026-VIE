@@ -10,6 +10,7 @@ $pageUrl = function (int $p) use ($query): string {
         <p>Confirmer les dons déclarés par les utilisateurs et enregistrer ceux des sponsors</p>
     </div>
     <div class="page-actions">
+        <a class="btn btn-ghost" href="index.php?page=donations-analytics"><svg class="ic"><use href="#i-pulse"/></svg>Analyse des dons</a>
         <a class="btn btn-ghost" href="index.php?page=donations-export">Exporter (CSV)</a>
         <a class="btn btn-primary" href="index.php?page=donations-create"><svg class="ic"><use href="#i-plus"/></svg>Enregistrer un don</a>
     </div>
@@ -95,6 +96,9 @@ $pageUrl = function (int $p) use ($query): string {
                             <td><span class="badge <?php echo e(donationStatusBadge($row['status'])); ?>"><?php echo e(donationStatusLabel($row['status'])); ?></span></td>
                             <td>
                                 <div class="row-actions">
+                                    <?php if ($row['status'] === 'confirmed'): ?>
+                                        <a class="btn btn-sm btn-soft" href="index.php?page=donations-receipt-pdf&amp;id=<?php echo (int) $row['id']; ?>" title="Télécharger le reçu PDF">Reçu PDF</a>
+                                    <?php endif; ?>
                                     <?php if ($row['pay_status'] === 'pending'): ?>
                                         <form method="post" action="index.php?page=donations-sync">
                                             <input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">

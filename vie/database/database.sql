@@ -1,5 +1,5 @@
-CREATE DATABASE IF NOT EXISTS basaP CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE basaP;
+CREATE DATABASE IF NOT EXISTS basedevie CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE BaseDeVie;
 
 CREATE TABLE IF NOT EXISTS users (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -59,7 +59,7 @@ CREATE TABLE IF NOT EXISTS password_resets (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ---------------------------------------------------------------
--- Rendez-vous, diagnostics, mises à jour, messagerie et Google Agenda
+-- Module Rendez-vous / Diagnostics / Mises à jour / Messagerie / Google Agenda
 -- ---------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS appointments (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -398,3 +398,233 @@ CREATE TABLE IF NOT EXISTS paiements (
     KEY idx_paiements_status (status),
     CONSTRAINT fk_paiements_don FOREIGN KEY (don_id) REFERENCES dons (id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------------------------------------------------------------
+-- Module 6 : métiers IA (traduction, résumé, détection du besoin de soutien)
+-- ---------------------------------------------------------------
+-- Cache des traductions : un blog n'est traduit qu'une fois par langue (économie de quota DeepL / Google).
+-- hash_source = SHA-256 du titre + contenu d'origine ; s'il change (blog modifié), la traduction est refaite.
+CREATE TABLE IF NOT EXISTS blog_traduction (
+    id_traduction INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_blog INT UNSIGNED NOT NULL,
+    langue CHAR(2) NOT NULL,
+    langue_source CHAR(2) NULL,
+    titre VARCHAR(600) NOT NULL,
+    contenu TEXT NOT NULL,
+    hash_source CHAR(64) NOT NULL,
+    fournisseur VARCHAR(20) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (id_traduction),
+    UNIQUE KEY uq_traduction_blog_langue (id_blog, langue),
+    CONSTRAINT fk_traduction_blog FOREIGN KEY (id_blog) REFERENCES blog (id_blog) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Cache des résumés IA : un blog n'est résumé qu'une fois par langue (économie de quota Gemini / Claude).
+CREATE TABLE IF NOT EXISTS blog_resume (
+    id_resume INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_blog INT UNSIGNED NOT NULL,
+    langue CHAR(2) NOT NULL,
+    resume TEXT NOT NULL,
+    points TEXT NULL,
+    fournisseur VARCHAR(20) NOT NULL,
+    hash_source CHAR(64) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (id_resume),
+    UNIQUE KEY uq_resume_blog_langue (id_blog, langue),
+    CONSTRAINT fk_resume_blog FOREIGN KEY (id_blog) REFERENCES blog (id_blog) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Une ligne par commentaire ou blog analysé (type). Pour un texte « faible », seuls le score et le niveau sont gardés
+-- (ni émotions, ni citations) : on ne conserve pas de données sensibles inutiles.
+-- niveau NULL + analyse_ok = 0 : l'analyse a échoué, le texte est à relancer.
+-- id_commentaire / id_blog devient NULL si le texte est supprimé : l'équipe garde la trace du signalement, pas le texte.
+CREATE TABLE IF NOT EXISTS signalement (
+    id_signalement INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    type ENUM('commentaire','blog') NOT NULL DEFAULT 'commentaire',
+    id_commentaire INT UNSIGNED NULL,
+    id_blog INT UNSIGNED NULL,
+    id_auteur INT UNSIGNED NOT NULL,
+    analyse_ok TINYINT(1) NOT NULL DEFAULT 1,
+    score TINYINT UNSIGNED NULL,
+    niveau ENUM('faible','moyen','eleve','urgent') NULL,
+    confiance TINYINT UNSIGNED NULL,
+    emotions TEXT NULL,
+    expressions TEXT NULL,
+    detail TEXT NULL,
+    source VARCHAR(20) NULL,
+    hash_contenu CHAR(64) NOT NULL,
+    contenu_modifie TINYINT(1) NOT NULL DEFAULT 0,
+    statut ENUM('nouveau','en_cours','traite','sans_suite') NOT NULL DEFAULT 'nouveau',
+    id_moderateur INT UNSIGNED NULL,
+    note TEXT NULL,
+    created_at DATETIME NOT NULL,
+    updated_at DATETIME NOT NULL,
+
+    PRIMARY KEY (id_signalement),
+    UNIQUE KEY uq_signalement_commentaire (id_commentaire),
+    UNIQUE KEY uq_signalement_blog (id_blog),
+    KEY idx_signalement_file (statut, score),
+    KEY idx_signalement_auteur (id_auteur, created_at),
+    CONSTRAINT fk_signalement_commentaire FOREIGN KEY (id_commentaire) REFERENCES commentaire (id_commentaire) ON DELETE SET NULL,
+    CONSTRAINT fk_signalement_blog FOREIGN KEY (id_blog) REFERENCES blog (id_blog) ON DELETE SET NULL,
+    CONSTRAINT fk_signalement_auteur FOREIGN KEY (id_auteur) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_signalement_moderateur FOREIGN KEY (id_moderateur) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Médecins autorisés par l'administrateur à lire les signalements (« professionnels habilités »).
+CREATE TABLE IF NOT EXISTS habilitation_signalement (
+    id_user INT UNSIGNED NOT NULL,
+    created_at DATETIME NOT NULL,
+
+    PRIMARY KEY (id_user),
+    CONSTRAINT fk_habilitation_user FOREIGN KEY (id_user) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------------------------------------------------------------
+-- Module 3 : Articles et catégories
+-- ---------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS categorie (
+  id_cat INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  nom VARCHAR(100) NOT NULL UNIQUE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS article (
+  id_art INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_cat INT UNSIGNED NOT NULL,
+  id_auteur INT UNSIGNED NULL,
+  titre VARCHAR(200) NOT NULL,
+  contenu TEXT NOT NULL,
+  vues INT UNSIGNED NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (id_cat) REFERENCES categorie(id_cat) ON DELETE RESTRICT,
+  FOREIGN KEY (id_auteur) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT IGNORE INTO categorie (nom) VALUES ('Sein'),('Poumon'),('Leucémie');
+
+-- ---------------------------------------------------------------
+-- Module 5 : Centres, équipements, réservations et avis
+-- (table `centre`, distincte de `centres` utilisée par les événements du module 4)
+-- ---------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS centre (
+  id_centre INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  nom VARCHAR(100) NOT NULL UNIQUE,
+  ville VARCHAR(100) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS equipement (
+  id_equip INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_centre INT UNSIGNED NOT NULL,
+  nom VARCHAR(100) NOT NULL,
+  etat ENUM('disponible','en panne','maintenance') NOT NULL DEFAULT 'disponible',
+  FOREIGN KEY (id_centre) REFERENCES centre(id_centre) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS reservation (
+  id_res INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_equip INT UNSIGNED NOT NULL,
+  id_user INT UNSIGNED NOT NULL,
+  date_res DATE NOT NULL,
+  UNIQUE KEY uq_res (id_equip, date_res),
+  FOREIGN KEY (id_equip) REFERENCES equipement(id_equip) ON DELETE CASCADE,
+  FOREIGN KEY (id_user) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS avis (
+  id_avis INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_centre INT UNSIGNED NOT NULL,
+  id_user INT UNSIGNED NOT NULL,
+  note TINYINT UNSIGNED NOT NULL,
+  commentaire VARCHAR(500) NOT NULL,
+  UNIQUE KEY uq_avis (id_centre, id_user),
+  FOREIGN KEY (id_centre) REFERENCES centre(id_centre) ON DELETE CASCADE,
+  FOREIGN KEY (id_user) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- ===== Données de test de la boutique =====
+-- Données de test pour la boutique (produits, points de vente, prix, stock).
+-- Prérequis : au moins un compte patient actif. Réexécutable sans doublons.
+SET NAMES utf8mb4;
+USE BaseDeVie;
+
+DROP TEMPORARY TABLE IF EXISTS tmp_pv, tmp_offre;
+
+CREATE TEMPORARY TABLE tmp_pv (nom VARCHAR(150), ville VARCHAR(100), adresse VARCHAR(255),
+    latitude DECIMAL(10,7), longitude DECIMAL(10,7)) DEFAULT CHARSET=utf8mb4;
+INSERT INTO tmp_pv VALUES
+    ('Bio Santé (test)', 'Tunis', 'Avenue Habib Bourguiba', 36.8000000, 10.1850000),
+    ('Nutri Market (test)', 'Sousse', 'Route de la Corniche', 35.8350000, 10.6380000),
+    ('Épicerie Vitalité (test)', 'Sfax', 'Avenue Hédi Chaker', 34.7400000, 10.7600000);
+
+CREATE TEMPORARY TABLE tmp_offre (regime VARCHAR(255), pv VARCHAR(150), prix DECIMAL(10,3),
+    stock INT UNSIGNED) DEFAULT CHARSET=utf8mb4;
+INSERT INTO tmp_offre VALUES
+    ('Soupe de légumes mixés', 'Bio Santé (test)', 6.500, 20),
+    ('Soupe de légumes mixés', 'Nutri Market (test)', 5.900, 15),
+    ('Yaourt nature riche en protéines', 'Bio Santé (test)', 2.200, 50),
+    ('Compote de pommes sans sucre ajouté', 'Nutri Market (test)', 3.800, 30),
+    ('Flocons d''avoine complets', 'Épicerie Vitalité (test)', 7.400, 25),
+    ('Huile d''olive extra vierge 500 ml', 'Épicerie Vitalité (test)', 14.900, 10),
+    ('Boisson hyperprotéinée vanille', 'Bio Santé (test)', 9.750, 2),
+    ('Purée de carottes', 'Nutri Market (test)', 4.300, 0);
+
+INSERT INTO point_vente (nom, ville, adresse, latitude, longitude)
+SELECT t.* FROM tmp_pv t
+WHERE NOT EXISTS (SELECT 1 FROM point_vente p WHERE p.nom = t.nom AND p.ville = t.ville);
+
+INSERT INTO alimentation (id_patient, regime)
+SELECT u.id, r.regime
+FROM users u CROSS JOIN (SELECT DISTINCT regime FROM tmp_offre) r
+WHERE u.role = 'patient' AND u.status = 'active'
+  AND NOT EXISTS (SELECT 1 FROM alimentation a WHERE a.id_patient = u.id AND a.regime = r.regime);
+
+INSERT IGNORE INTO alim_point_vente (id_alim, id_pv, prix, stock)
+SELECT a.id_alim, p.id_pv, o.prix, o.stock
+FROM tmp_offre o
+JOIN alimentation a ON a.regime = o.regime
+JOIN users u ON u.id = a.id_patient AND u.role = 'patient' AND u.status = 'active'
+JOIN point_vente p ON p.nom = o.pv;
+
+DROP TEMPORARY TABLE tmp_pv, tmp_offre;
+
+-- Vérification (0 ligne = aucun patient actif)
+SELECT u.email, a.regime, p.nom, v.prix, v.stock
+FROM alim_point_vente v
+JOIN alimentation a ON a.id_alim = v.id_alim
+JOIN users u ON u.id = a.id_patient
+JOIN point_vente p ON p.id_pv = v.id_pv
+WHERE p.nom LIKE '%(test)'
+ORDER BY u.email, a.regime;
+
+
+-- Articles de démonstration (contenu général, à faire valider par un médecin). Réexécutable sans doublons.
+SET NAMES utf8mb4;
+USE BaseDeVie;
+
+INSERT IGNORE INTO categorie (nom) VALUES ('Sein'),('Poumon'),('Leucémie');
+
+DROP TEMPORARY TABLE IF EXISTS tmp_art;
+CREATE TEMPORARY TABLE tmp_art (cat VARCHAR(100), titre VARCHAR(200), contenu TEXT) DEFAULT CHARSET=utf8mb4;
+INSERT INTO tmp_art VALUES
+('Sein', 'Cancer du sein : les signes à surveiller',
+ 'Une boule dans le sein ou sous l''aisselle, une modification de la peau ou du mamelon, ou un écoulement inhabituel doivent amener à consulter. Ces signes ne signifient pas forcément un cancer : seul un médecin peut le vérifier.'),
+('Sein', 'Dépistage du cancer du sein : pourquoi en parler',
+ 'Le dépistage permet de repérer certaines tumeurs avant l''apparition de symptômes. La mammographie est l''examen principal. L''âge et la fréquence conseillés dépendent de votre situation et des recommandations locales : demandez à votre médecin.'),
+('Poumon', 'Tabac et cancer du poumon',
+ 'Le tabac est le principal facteur de risque du cancer du poumon. Arrêter de fumer réduit ce risque, quel que soit l''âge. Un médecin ou un pharmacien peut vous accompagner dans l''arrêt.'),
+('Poumon', 'Toux persistante : quand consulter ?',
+ 'Une toux qui dure plus de trois semaines, un essoufflement, une douleur dans la poitrine ou une perte de poids inexpliquée justifient une consultation. Des crachats contenant du sang demandent un avis médical rapide.'),
+('Leucémie', 'Comprendre la leucémie',
+ 'La leucémie est un cancer des cellules qui fabriquent le sang, dans la moelle osseuse. Il en existe plusieurs types, aigus ou chroniques, dont les traitements diffèrent.'),
+('Leucémie', 'Leucémie et risque d''infection',
+ 'La maladie et certains traitements affaiblissent les défenses de l''organisme. Se laver souvent les mains est important. En cas de fièvre pendant un traitement, contactez immédiatement l''équipe soignante.');
+
+INSERT INTO article (id_cat, id_auteur, titre, contenu)
+SELECT c.id_cat,
+       (SELECT id FROM users WHERE role IN ('medecin','admin') ORDER BY id LIMIT 1),
+       t.titre, t.contenu
+FROM tmp_art t
+JOIN categorie c ON c.nom = t.cat
+WHERE NOT EXISTS (SELECT 1 FROM article a WHERE a.titre = t.titre);
+
+DROP TEMPORARY TABLE tmp_art;
+SELECT COUNT(*) AS total_articles FROM article;

@@ -3,6 +3,26 @@
 Projet universitaire ESPRIT (Technologies Web 2A, 2026-2027) — groupe **ALTHEA**.
 VIE accompagne les patients atteints de cancer, leurs proches et les médecins : information, suivi et coordination.
 
+## Version intégrée (6 modules réunis)
+
+Base commune : `BaseDeVie`. Y sont réunis :
+
+| Origine | Ce qui est intégré | Documentation d'origine |
+|---|---|---|
+| vie-BaseDeVie | socle : utilisateurs, RDV, messagerie, blog, événements, dons, analyse des dons, reçus PDF, chatbot | ce fichier |
+| vie-integre-basaP | historique évolutif et comparaison des diagnostics, analyses jointes | `docs/README-diagnostics-basaP.md` |
+| vie-plateforme-integree | carte : « Meilleur choix » (prix / distance / stock) | `docs/README-points-de-vente.md` |
+| vie_plateforme_module6_ia | traduction, lecture vocale, résumés, similarité, signalements | `docs/README-module6-ia.md` |
+| chaima | module 3 : articles et catégories, recherche, recommandations | `docs/README-module3-articles.md` |
+| mariem | module 5 : centres, équipements, réservations, avis, recommandations | tables `centre`, `equipement`, `reservation`, `avis` (`database/module5.sql`) |
+
+- **Installation neuve** : importer uniquement `database/database.sql` (contient aussi les données de démonstration : articles et points de vente).
+- **Données de démonstration seules** (réexécutables sans doublons) : `database/articles_test.sql` et `database/shop_donnees_test.sql`. Les produits de la boutique sont créés pour chaque patient actif : importer `shop_donnees_test.sql` après la création d'un compte patient.
+- **Base `BaseDeVie` déjà installée** : la sauvegarder, puis importer uniquement `database/migration-integration.sql`.
+- Les documents d'origine (`docs/`) citent `basaP` ou `projetV` : la base est maintenant `BaseDeVie`.
+- Les motifs de refus des blogs sont dans la colonne `raison_refus` (le module IA utilisait `motif_refus`).
+- Python 3 est nécessaire pour la détection du besoin de soutien ; les clés d'API sont facultatives.
+
 ## Périmètre de cette version
 
 - Intégration des templates **Front-Office** (`includes/` + `require_once`) et **Back-Office** (MVC : `app/Controllers`, `app/Views/pages`, `layout.php`, `partials/`, `$currentPage`).
@@ -10,7 +30,6 @@ VIE accompagne les patients atteints de cancer, leurs proches et les médecins :
 - **Module Alimentation / Points de vente / Commandes** (intégré depuis `projet_integre`) : tables `alimentation`, `point_vente`, `alim_point_vente`, `commande`.
 - **Module 6 : Blog, Réaction & Commentaire** : tables `blog`, `reaction`, `commentaire` (détails en fin de document).
 - **Module 4 : Événement, Sponsor, Don & Paiement en ligne** : tables `centres`, `evenements`, `sponsors`, `dons`, `inscriptions`, `paiements` (détails en fin de document).
-- **Suivi médical** (ex-projet `PW`) : rendez-vous, diagnostics, mises à jour, messagerie et Google Agenda : tables `appointments`, `diagnostics`, `mise_a_jour`, `conversations`, `messages`, `google_accounts`, `calendar_events` (détails en fin de document).
 
 ## Fonctionnalités
 
@@ -55,8 +74,8 @@ Règles : le stock est décrémenté par une requête atomique (`stock > 0`) dan
 
 1. PHP **8.0+**, MySQL / MariaDB.
 2. Copier le dossier dans `htdocs` (XAMPP) ou `www` (WAMP) : `http://localhost/vie/`.
-3. Ouvrir phpMyAdmin → onglet **SQL** → coller le contenu de `database/database.sql` (crée la base `basaP` et toutes les tables, sans données).
-   - Base `basaP` **déjà créée** avant l'intégration ? Exécuter seulement les scripts des modules manquants : `database/migration-shop.sql` (Alimentation, 4 tables), `database/module6_blog_reaction.sql` (Blog, 3 tables) et/ou `database/module4_evenement_sponsor_don.sql` (Événements, Sponsors, Dons, Inscriptions, Paiements, 6 tables). Aucun ne touche à `users`.
+3. Ouvrir phpMyAdmin → onglet **SQL** → coller le contenu de `database/database.sql` (crée la base `BaseDeVie` et toutes les tables, sans données).
+   - Base `BaseDeVie` **déjà créée** avant l'intégration ? Exécuter seulement les scripts des modules manquants : `database/migration-shop.sql` (Alimentation, 4 tables), `database/module6_blog_reaction.sql` (Blog, 3 tables) et/ou `database/module4_evenement_sponsor_don.sql` (Événements, Sponsors, Dons, Inscriptions, Paiements, 6 tables). Aucun ne touche à `users`.
    - Données de démonstration facultatives du module 4 (centres, sponsors, événements, dons) : importer `database/module4_donnees_exemple.sql` une seule fois, après `database.sql`.
    - Paiement en ligne : copier `config.local.example.php` en `config.local.php` (ignoré par Git) pour renseigner la clé Stripe. Sans clé, la passerelle simulée est utilisée (voir « Module 4 »).
 4. Adapter si besoin `config.php` (hôte, utilisateur, mot de passe MySQL).
@@ -132,7 +151,7 @@ Les actions `*-save`, `*-delete` (POST + CSRF) et `carte-products`, `carte-point
 - La carte charge ses tuiles depuis `tile.openstreetmap.org` (connexion Internet requise ; la CSP l'autorise explicitement). Pas de géocodage : l'admin saisit latitude et longitude.
 - Une alimentation appartient à un patient (`alimentation.id_patient`) ; côté carte, un patient voit les produits vendus dans au moins un point de vente (sans les données du patient propriétaire).
 - Une commande vaut toujours 1 unité ; le statut `annulee` existe en base mais aucune action d'annulation n'est encore proposée.
-- Les modules médicaments, centres (hors table minimale du module 4) et actualités ne sont pas inclus : leurs zones affichent un état vide.
+- Les modules rendez-vous, médicaments, documents et actualités ne sont pas inclus : leurs zones affichent un état vide.
 - Les sessions existantes d'un utilisateur ne sont pas révoquées après un changement de mot de passe par jeton (pas de table de sessions).
 
 
@@ -143,11 +162,11 @@ Les patients, les proches et les médecins partagent leur expérience dans un bl
 ### Installation
 
 - **Installation neuve** : importer uniquement `database/database.sql` (il contient déjà les tables `blog`, `reaction`, `commentaire`). `database/module6_blog_reaction.sql` reste fourni pour ajouter seulement ces 3 tables à une base existante.
-- **Base déjà installée avec l'ancienne version du module 6** : importer **une seule fois** `database/module6_migration_basaP_corrigee.sql` (ajoute les statuts de validation, la colonne `raison_refus` (l'ancienne `motif_refus` est conservée et copiée) et la table `commentaire` ; sauvegarder la base avant, et sélectionner `basaP` dans phpMyAdmin ; les blogs et réactions existants sont conservés, les blogs déjà publiés restent publiés).
+- **Base déjà installée avec l'ancienne version du module 6** : importer **une seule fois** `database/module6_migration_validation_commentaires.sql` (ajoute les statuts de validation, le motif de refus et la table `commentaire` ; les blogs et réactions existants sont conservés, les blogs déjà publiés restent publiés).
 - Front-Office : `http://localhost/vie/index.php?page=blog` (lien « Blog » de la barre de navigation).
 - Back-Office (compte admin) : menus **Blogs**, **Réactions** et **Commentaires** de la barre latérale.
 
-Une seule base de données (`basaP`) pour tout le site.
+Une seule base de données (`BaseDeVie`) pour tout le site.
 
 ### Tables et jointures
 
@@ -164,12 +183,12 @@ Supprimer un blog supprime ses réactions et ses commentaires (`ON DELETE CASCAD
 
 ```
 utilisateur écrit  ->  en_attente  --Accepter-->  publie   (visible par la communauté)
-                                   --Décliner-->  refuse   (+ raison facultative, visible par l'auteur)
+                                   --Décliner-->  refuse   (+ motif facultatif, visible par l'auteur)
 publie  --Décliner--> refuse        refuse  --Accepter--> publie
 l'auteur modifie son blog  ->  retour en_attente (nouvelle validation)
 ```
 
-- L'auteur suit l'état de ses blogs dans **Mes blogs** (étiquettes « En attente de validation », « Refusé » + raison).
+- L'auteur suit l'état de ses blogs dans **Mes blogs** (étiquettes « En attente de validation », « Refusé » + motif).
 - Un blog non publié n'est visible que par son auteur et par l'administrateur ; on ne peut ni réagir ni commenter dessus.
 - Les blogs créés par l'administrateur depuis le Back-Office sont publiés directement (statut au choix).
 - Dans le Back-Office, les blogs « en attente » apparaissent en premier ; le bouton « À valider (N) » filtre la liste.
@@ -194,7 +213,7 @@ l'auteur modifie son blog  ->  retour en_attente (nouvelle validation)
 ### Fichiers du module
 
 ```
-database/              module6_blog_reaction.sql, module6_migration_basaP_corrigee.sql
+database/              module6_blog_reaction.sql, module6_migration_validation_commentaires.sql
 app/Models/            BlogModel.php, ReactionModel.php, CommentModel.php
 app/Core/              BlogValidator.php, CommentValidator.php
 app/Controllers/       FrontController.php (base pages publiques), BlogController.php, ReactionController.php, CommentController.php,
@@ -215,14 +234,14 @@ Fichiers communs modifiés lors de l'intégration (quelques lignes chacun) : `ro
 4. Compte B : le blog est visible. Réagir « Courage » (recliquer = retirer, « Love » = remplacer), puis **commenter**.
 5. Compte A (auteur) : répondre au commentaire, supprimer un commentaire de B (autorisé car c'est son blog). Compte **médecin** : commenter aussi.
 6. Compte A : **Modifier** son blog -> il repasse « en attente » (invisible pour B jusqu'à nouvelle validation).
-7. Admin : **Décliner** le blog avec une raison -> A voit « Refusé » + la raison dans *Mes blogs*.
+7. Admin : **Décliner** le blog avec un motif -> A voit « Refusé » + le motif dans *Mes blogs*.
 8. Admin -> *Commentaires* : rechercher un mot, supprimer un commentaire ; *Réactions* : filtrer par type.
 9. Compte A : tenter un 4e blog dans la journée -> message de limite atteinte.
 
 
 ## Module 4 : Événement, Sponsor, Don & Paiement
 
-Base de données : **`basaP`** (une seule base pour tout le site). Tables : `evenements` (avec `capacite`), `sponsors`, `dons`, `inscriptions` (+ `centres` minimale). Installation neuve : `database/database.sql` contient déjà ces tables. Base `basaP` existante : importer seulement `database/module4_evenement_sponsor_don.sql`. Module 4 installé avant l'ajout des inscriptions : `database/module4_inscriptions.sql`. Table `paiements` seule : `database/module4_paiement.sql`.
+Base de données : **`BaseDeVie`** (une seule base pour tout le site). Tables : `evenements` (avec `capacite`), `sponsors`, `dons`, `inscriptions` (+ `centres` minimale). Installation neuve : `database/database.sql` contient déjà ces tables. Base `BaseDeVie` existante : importer seulement `database/module4_evenement_sponsor_don.sql`. Module 4 installé avant l'ajout des inscriptions : `database/module4_inscriptions.sql`. Table `paiements` seule : `database/module4_paiement.sql`.
 
 | Rôle | Pages |
 |---|---|
@@ -270,73 +289,24 @@ Modes (`payment.provider`) : `stripe` (défaut), `konnect`, `simulation` (page d
 - `config.php` charge un `config.local.php` facultatif (secrets, non versionné). `config.local.example.php` sert de modèle ; ne jamais committer de clé.
 - Dashboard admin et espaces patient / proche / médecin : les blocs « financement » restent masqués ou vides si les tables du module 4 ne sont pas importées (aucune erreur affichée).
 
-## Suivi médical : rendez-vous, diagnostics, mises à jour, messagerie, Google Agenda
+## Modules importés de PW : Rendez-vous, Diagnostics, Mises à jour, Messagerie, Google Agenda
 
-Ces modules (ex-projet `PW`) sont intégrés au projet complet. Documentation détaillée d'origine :
-`LISEZMOI.txt`, `LISEZMOI_MESSAGERIE.txt`, `LISEZMOI_GOOGLE.txt`.
+Pages : `appointments` (rendez-vous, export .ics, visio Jitsi, synchronisation Google Agenda), `diagnostics`, `updates` (mises à jour pour les proches), `messages` (messagerie médecin ↔ patient / proche, temps réel via Pusher ou actualisation toutes les 4 s). Tables : `appointments`, `diagnostics`, `mise_a_jour`, `conversations`, `messages`, `google_accounts`, `calendar_events` + colonnes `users.share_diagnostics` et `users.share_messages`.
 
-| Page (`index.php?page=...`) | Rôles | Fonction |
-|---|---|---|
-| `appointments` | patient, médecin, proche | Demande, confirmation et suivi des rendez-vous, export `.ics` |
-| `diagnostics` | médecin, patient | Diagnostics saisis par le médecin, lus par le patient |
-| `updates` | médecin, patient, proche | Mises à jour partagées avec les proches (code de partage) |
-| `messages` | médecin, patient, proche | Messagerie temps réel (Pusher) avec repli par requêtes périodiques |
-| `google-connect` / `google-callback` | utilisateur connecté | Synchronisation avec Google Agenda (OAuth, jetons chiffrés) |
+- **Installation neuve** : importer `database/database.sql` (crée la base `BaseDeVie` avec tous les modules).
+- **Base `BaseDeVie` déjà installée** : importer UNE fois `database/pw_import_rdv_diagnostics_messagerie_google.sql` (réexécutable sans danger), puis, pour le blog, `database/module6_migration_validation_commentaires.sql` (statut `masque` → `refuse`, colonne `raison_refus`, table `commentaire`).
+- Clés Pusher / Google : à renseigner dans `config.local.php` (modèle : `config.local.example.php`). URI de redirection Google : `http://localhost/vie/index.php?page=google-callback`.
+- Pusher (facultatif) : télécharger `https://js.pusher.com/8.4.0/pusher.min.js` vers `assets/js/pusher.min.js` (la CSP n'autorise que les scripts locaux).
 
-Les proches ont deux autorisations supplémentaires, réglées par le patient : `share_diagnostics`
-(mises à jour) et `share_messages` (messagerie).
+## Module 4 : métier avancé « Analyse des dons » et reçu PDF
 
-### Installation
+- **Analyse des dons** (admin → *Analyse des dons*, route `donations-analytics`) : total, don moyen / médian, donateurs fidèles, taux de confirmation ; histogramme mensuel + moyenne mobile 3 mois + **prévision** du mois suivant (régression linéaire) ; objectifs par événement avec projection (atteint / sur la bonne voie / à surveiller / à risque) ; origine des dons ; profil des montants ; meilleurs donateurs ; jours les plus généreux ; **dons atypiques** (z-score ≥ 2) ; recommandations automatiques en français. Filtres période (3/6/12/24 mois) et événement. Graphiques en SVG générés côté serveur (compatibles avec la CSP, imprimables). Code : `app/Models/DonationAnalytics.php`, `app/Core/SvgChart.php`, vue `donations-analytics.php`.
+- **Reçu PDF** : généré à la confirmation du paiement (`app/Core/SimplePdf.php`, `ReceiptPdf.php`, `ReceiptService.php`, aucune bibliothèque à installer). Après un paiement réussi, le donateur est redirigé vers son reçu avec le bouton « Télécharger le reçu (PDF) » ; un e-mail de confirmation est aussi envoyé (journalisé dans `storage/mails.log` en mode `log`). Le reçu contient numéro, montant en chiffres et en lettres, mode de règlement, référence de transaction et **code d'authenticité** (HMAC ; facultatif : `receipt_secret` dans `config.local.php`). Routes : `donation-receipt-pdf` (donateur, son propre don uniquement) et `donations-receipt-pdf` (admin).
 
-- **Installation neuve** : importer uniquement `database/database.sql` (base `basaP`, toutes les tables).
-- **Base `basaP` déjà installée sans ces modules** : sauvegarder, sélectionner `basaP`, puis importer dans cet ordre
-  `migration_modules.sql`, `migration_messagerie.sql`, `migration_calendar.sql`, `migration_evolution.sql`, `migration_analyses.sql`. Puis `module6_migration_basaP_corrigee.sql`
-  si le module 6 n'est pas encore migré.
-- **Clés secrètes** : copier `config.local.example.php` en `config.local.php` (ignoré par Git) et renseigner Pusher
-  (`pusher`), Google (`google`) et Stripe (`payment`). Sans clés Pusher, la messagerie fonctionne par requêtes périodiques ;
-  sans clés Google, la synchronisation Agenda est simplement désactivée.
-- La politique de sécurité du navigateur (CSP, `app/Core/Security.php`) autorise Pusher, OpenStreetMap et Stripe.
+## Assistant IA (chatbot) : patients, proches, médecins
 
-### Fichiers du module
-
-- Contrôleurs : `AppointmentsController`, `DiagnosticsController`, `UpdatesController`, `MessagesController`, `GoogleController`
-- Services et noyau : `app/Services/GoogleCalendarService.php`, `app/Core/Pusher.php`
-- Vues : `appointments`, `diagnostics`, `diagnostic-form`, `updates`, `update-form`, `messages`, `messages-scripts`
-- Front : `assets/js/chat.js`, styles de messagerie et de Google Agenda dans `assets/css/dashboard.css`
-- Tables : `appointments`, `diagnostics`, `mise_a_jour`, `conversations`, `messages`, `google_accounts`, `calendar_events`
-
-### Métier avancé : historique évolutif et comparaison des diagnostics
-
-Le médecin ne traite plus chaque fiche isolément : chaque diagnostic porte des indicateurs comparables, et l'application
-calcule l'évolution du patient d'une fiche à l'autre.
-
-| Élément | Détail |
-|---|---|
-| Colonnes de `diagnostics` | `niveau_gravite` (1 à 4), `symptomes_cles`, `traitement_prescrit`, `statut_evolution` (initial, amelioration, stable, aggravation), `diagnostic_parent_id` |
-| Service métier | `app/Services/DiagnosticEvolutionService.php` : `getPatientTimeline()`, `compareTwoDiagnostics()`, `getLatestSummary()`, `relink()` |
-| Règle de tendance | écart de gravité avec la fiche précédente : négatif = amélioration, nul = stable, positif = aggravation |
-| Pages | `diagnostics-history` (frise chronologique, courbe de gravité, sélecteur « Comparer 2 fiches ») et `diagnostics-compare` (tableau côte à côte) |
-| Droits | un médecin ne voit que ses propres fiches ; un patient ne voit que les siennes ; deux fiches comparées doivent appartenir au même patient |
-| Formulaire | rappel du dernier diagnostic connu en haut du formulaire (bouton « Nouveau suivi ») avec gravité, traitement, type et stade préremplis |
-| Migration | `database/migration_evolution.sql` (rejouable sans erreur) ; `database.sql` crée déjà les colonnes |
-
-Le chaînage (`diagnostic_parent_id`) et le statut d'évolution sont recalculés par `relink()` après chaque enregistrement
-ou modification, donc ils ne deviennent jamais obsolètes.
-
-### Analyses du patient, jointes aux diagnostics
-
-Le parcours reste simple : **Rendez-vous → Diagnostic → Mise à jour pour le proche**, avec la messagerie à côté.
-Les médicaments se saisissent dans le diagnostic (champ « Médicaments prescrits », un par ligne) et sont comparés
-d'une fiche à l'autre (arrêtés, maintenus, ajoutés). Il n'y a donc ni module « Documents » ni module « Médicaments » séparé.
-
-| Élément | Détail |
-|---|---|
-| Qui ajoute | le **patient** joint une analyse (PDF, JPG ou PNG, 5 Mo maximum) à l'un de **ses** diagnostics |
-| Qui voit | le patient ; le **médecin auteur du diagnostic** (dans la liste et dans l'historique évolutif) ; le **proche**, en lecture seule, uniquement si le patient a activé l'interrupteur « Analyses » pour lui (accès ni révoqué ni expiré). Le proche voit le titre, la date et le fichier, jamais le diagnostic ni le médecin |
-| Suppression | uniquement par le patient, pour ses propres analyses |
-| Routes | `analyses` (page du proche), `analyses-add` (POST), `analyses-download` (aperçu ou `&dl=1`), `analyses-delete` (POST) |
-| Fichiers | type réel vérifié sur les premiers octets, nom aléatoire, stockés dans `storage/analyses/` (fermé au web par `.htaccess`), servis uniquement par le contrôleur après contrôle d'accès |
-| Fichiers du module | `AnalysesController.php`, `app/Views/partials/analyses-block.php`, table `diagnostic_analyses` (`database.sql`, `migration_analyses.sql`) |
-| Autorisations du proche | quatre interrupteurs, désactivés par défaut : rendez-vous, mises à jour, analyses (colonne `share_documents`), messagerie. L'ancien interrupteur « Médicaments » a été retiré : les médicaments sont dans le diagnostic |
-
-Sauvegarde : le dossier `storage/analyses/` fait partie des données à sauvegarder avec la base.
+- **Architecture** (coût 0 €) : widget (`assets/js/chatbot.js`) → `index.php?page=chatbot-ask` (PHP MVC, CSRF, limite de débit par session) → `ChatService` : détection de langue (FR / AR / EN) → **garde-fou d'urgence** (`SafetyGuard`) → **RAG** BM25 sur `app/Knowledge/*.md` (`KnowledgeBase`) → modèle gratuit via **OpenRouter** (`LlmClient`, modèle `openrouter/free`). Sans clé ou si l'API est indisponible : **mode hors-ligne** (réponse issue de la base de connaissances).
+- **Clé API** : dans `config.local.php` (`'chatbot' => ['api_key' => 'sk-or-v1-...']`, fichier ignoré par Git) ou variable d'environnement `OPENROUTER_API_KEY`. Elle n'est jamais envoyée au navigateur.
+- **Enrichir les connaissances** : ajouter des fichiers `.md` dans `app/Knowledge/` (sections `##`, ligne `Mots-clés:` multilingue). Aucun réindexage.
+- **Confidentialité** : seules la question et les extraits de contexte partent vers l'API (aucun nom, e-mail ni donnée de dossier). Les modèles gratuits peuvent conserver les requêtes : l'interface invite à ne pas saisir de données personnelles.
+- L'assistant ne pose pas de diagnostic et renvoie vers le 190 (SAMU) en cas de symptôme grave.

@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Core\PointScore;
 use App\Core\Security;
 use App\Models\ShopModel;
 
@@ -25,7 +26,7 @@ class CarteController extends Controller
 
     public function index(): void
     {
-        $this->render('carte', [], 'carte-scripts', ['assets/vendor/leaflet/leaflet.css']);
+        $this->render('carte', ['profiles' => PointScore::PROFILES], 'carte-scripts', ['assets/vendor/leaflet/leaflet.css']);
     }
 
     public function products(): void
@@ -52,6 +53,33 @@ class CarteController extends Controller
         }
         $liste = $this->shop->chercherPoints((int) $this->get('id_alim'), $lat, $lng, $this->get('en_stock') !== '', 1);
         $this->json($liste[0] ?? null);
+    }
+
+    /** Meilleur point de vente (score prix / distance / stock) pour un produit, depuis la position du patient. */
+    public function best(): void
+    {
+        $idAlim = (int) $this->get('id_alim');
+        $lat = $this->coordinate('lat', 90);
+        $lng = $this->coordinate('lng', 180);
+        $profile = $this->get('profil') === '' ? 'equilibre' : $this->get('profil');
+
+        if ($idAlim <= 0) {
+            $this->json(['error' => 'Choisissez d\'abord un produit.'], 400);
+        }
+        if ($lat === null || $lng === null) {
+            $this->json(['error' => 'lat et lng (numériques) obligatoires.'], 400);
+        }
+        if (!isset(PointScore::PROFILES[$profile])) {
+            $this->json(['error' => 'Profil inconnu.'], 400);
+        }
+
+        $ranking = PointScore::rank($this->shop->chercherPoints($idAlim, $lat, $lng, true), $profile);
+        $this->json([
+            'profil' => $profile,
+            'candidats' => count($ranking),
+            'best' => $ranking[0] ?? null,
+            'ranking' => array_slice($ranking, 0, 5),
+        ]);
     }
 
     public function order(): void

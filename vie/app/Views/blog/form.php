@@ -46,6 +46,8 @@ $cancel = $isEdit ? 'index.php?page=blog-show&id=' . (int) $blog['id_blog'] : 'i
                             <?php echo fieldError($errors, 'contenu'); ?>
                         </div>
 
+                        <p class="comment-notice">Pour mieux soutenir la communauté, les blogs et les commentaires sont analysés automatiquement : ceux qui expriment une détresse peuvent être lus par un modérateur ou un professionnel habilité, même avant leur publication. Ce n'est pas un diagnostic, et le site n'est pas surveillé en continu.</p>
+
                         <div class="blog-form-actions">
                             <a class="btn btn-ghost btn-sm" href="<?php echo e($cancel); ?>">Annuler</a>
                             <button class="btn btn-primary btn-sm" type="submit"><?php echo $isEdit ? 'Enregistrer' : 'Publier'; ?></button>

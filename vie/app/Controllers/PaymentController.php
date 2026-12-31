@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Core\Flash;
 use App\Core\Payment\PaymentException;
 use App\Core\Payment\PaymentService;
+use App\Core\ReceiptService;
 use App\Core\Security;
 
 class PaymentController extends Controller
@@ -75,7 +76,7 @@ class PaymentController extends Controller
     public function back(): void
     {
         $stmt = $this->db->prepare(
-            'SELECT p.id, p.status, d.donateur_id FROM paiements p INNER JOIN dons d ON d.id = p.don_id WHERE p.order_id = :order LIMIT 1'
+            'SELECT p.id, p.status, p.don_id, d.donateur_id FROM paiements p INNER JOIN dons d ON d.id = p.don_id WHERE p.order_id = :order LIMIT 1'
         );
         $stmt->execute(['order' => $this->get('order')]);
         $row = $stmt->fetch();
@@ -97,7 +98,8 @@ class PaymentController extends Controller
         }
 
         if ($status === 'completed') {
-            Flash::set('success', 'Paiement reçu, merci pour votre don ! Votre reçu est disponible dans « Mes dons ».');
+            Flash::set('success', 'Paiement reçu, merci pour votre don ! Votre reçu PDF est prêt.');
+            $this->redirect('donation-receipt', ['id' => (int) $row['don_id'], 'paid' => 1]);
         } elseif ($status === 'failed') {
             Flash::set('error', 'Le paiement n\'a pas abouti. Vous pouvez réessayer depuis « Mes dons ».');
         } elseif ($this->get('result') === 'fail') {
@@ -166,8 +168,20 @@ class PaymentController extends Controller
         $this->render('donation-receipt', [
             'don' => $don,
             'paiement' => $paiement,
-            'receiptNumber' => 'REC-' . date('Y', strtotime($don['created_at'])) . '-' . str_pad((string) $don['id'], 6, '0', STR_PAD_LEFT),
+            'receiptNumber' => donationReceiptNumber($don),
+            'justPaid' => $this->get('paid') === '1',
         ]);
+    }
+
+    /** Téléchargement du reçu au format PDF (donateur connecté, don confirmé uniquement). */
+    public function receiptPdf(): void
+    {
+        $receipt = ReceiptService::forDonation($this->db, (int) $this->get('id'), $this->user->getId());
+        if ($receipt === null) {
+            Flash::set('error', 'Reçu indisponible : le don n\'est pas confirmé.');
+            $this->redirect('community');
+        }
+        ReceiptService::send($receipt['filename'], $receipt['pdf'], $this->get('view') === '1');
     }
 
     private function ownDonation(int $id): ?array

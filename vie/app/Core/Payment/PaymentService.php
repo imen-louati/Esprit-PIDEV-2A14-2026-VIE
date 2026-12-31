@@ -145,6 +145,7 @@ final class PaymentService
             return $paiement;
         }
 
+        $justCompleted = false;
         try {
             $this->db->beginTransaction();
             $stmt = $this->db->prepare('SELECT id, status, don_id FROM paiements WHERE id = :id FOR UPDATE');
@@ -162,6 +163,7 @@ final class PaymentService
                 if ($status === 'completed') {
                     $stmt = $this->db->prepare("UPDATE dons SET status = 'confirmed', confirmed_at = NOW() WHERE id = :don AND status <> 'confirmed'");
                     $stmt->execute(['don' => $locked['don_id']]);
+                    $justCompleted = true;
                 }
             }
             $this->db->commit();
@@ -173,6 +175,32 @@ final class PaymentService
             throw new PaymentException('Impossible de mettre à jour le paiement.');
         }
 
+        if ($justCompleted) {
+            $this->notifyReceipt((int) $paiement['don_id']);
+        }
+
         return $this->find($id);
+    }
+
+    /** Envoie au donateur un e-mail de confirmation avec le lien de son reçu PDF (échec silencieux). */
+    private function notifyReceipt(int $donId): void
+    {
+        try {
+            $stmt = $this->db->prepare('SELECT d.id, d.montant, u.email, u.first_name FROM dons d INNER JOIN users u ON u.id = d.donateur_id WHERE d.id = :id LIMIT 1');
+            $stmt->execute(['id' => $donId]);
+            $row = $stmt->fetch();
+            if (!$row || (string) $row['email'] === '') {
+                return;
+            }
+            $base = rtrim((string) ($this->config['app_url'] ?? ''), '/');
+            $access = $base !== ''
+                ? "Votre reçu officiel (PDF) est disponible après connexion :\n" . $base . '/index.php?page=donation-receipt&id=' . (int) $row['id']
+                : 'Votre reçu officiel (PDF) est disponible dans votre espace VIE, rubrique « Événements », encadré « Mes dons ».';
+            $body = 'Bonjour ' . $row['first_name'] . ",\n\nNous avons bien reçu votre don de " . number_format((float) $row['montant'], 2, ',', ' ')
+                . " TND. Merci pour votre générosité !\n\n" . $access . "\n\nL'équipe VIE";
+            \App\Core\Mailer::send((string) $row['email'], 'VIE : confirmation de votre don et reçu', $body);
+        } catch (\Throwable $e) {
+            error_log('Receipt notification failed: ' . $e->getMessage());
+        }
     }
 }

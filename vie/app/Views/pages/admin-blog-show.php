@@ -1,5 +1,6 @@
 <?php
 use App\Models\BlogModel;
+use App\Core\SimilarityService;
 use App\Models\ReactionModel;
 
 $author = $blog['first_name'] . ' ' . $blog['last_name'];
@@ -35,7 +36,7 @@ $statutBadge = ['en_attente' => 'b-amber', 'publie' => 'b-green', 'refuse' => 'b
         <p class="blog-mod-text">Ce blog est visible par la communauté. Vous pouvez encore le décliner pour le retirer du site.</p>
     <?php else: ?>
         <p class="blog-mod-text">Ce blog a été décliné et n'est pas visible par la communauté.
-            <?php if (!empty($blog['raison_refus'])): ?><br><strong>Raison :</strong> <?php echo e($blog['raison_refus']); ?><?php endif; ?></p>
+            <?php if (!empty($blog['raison_refus'])): ?><br><strong>Motif :</strong> <?php echo e($blog['raison_refus']); ?><?php endif; ?></p>
     <?php endif; ?>
 
     <div class="blog-mod-actions">
@@ -54,12 +55,53 @@ $statutBadge = ['en_attente' => 'b-amber', 'publie' => 'b-green', 'refuse' => 'b
                 <input type="hidden" name="id" value="<?php echo $id; ?>">
                 <input type="hidden" name="return" value="show">
                 <input type="hidden" name="do" value="decline">
-                <label class="blog-sr" for="raison">Raison du refus</label>
-                <input id="raison" type="text" name="raison" maxlength="255" placeholder="Raison du refus (facultatif)">
+                <label class="blog-sr" for="motif">Motif du refus</label>
+                <input id="motif" type="text" name="motif" maxlength="255" placeholder="Motif du refus (facultatif)">
                 <button class="btn btn-danger" type="submit"><svg class="ic"><use href="#i-x"/></svg>Décliner</button>
             </form>
         <?php endif; ?>
     </div>
+</section>
+
+<section class="card mt ia-panel">
+    <div class="card-head">
+        <div>
+            <h2>Publications similaires</h2>
+            <p>Analyse automatique du texte, calculée sur ce serveur (contenu, titre et mots-clés).</p>
+        </div>
+    </div>
+    <?php if ($similar === []): ?>
+        <div class="empty-inline">Aucune publication similaire (seuil : <?php echo (int) $ia['similarity_min']; ?> %). Ce blog semble original.</div>
+    <?php else: ?>
+        <?php if ($similar[0]['score']['global'] >= (int) $ia['similarity_duplicate']): ?>
+            <div class="alert alert-warning" role="status">
+                Doublon probable : ce blog ressemble à <?php echo (int) $similar[0]['score']['global']; ?> % à « <?php echo e($similar[0]['titre']); ?> ». Vérifiez avant de l'accepter.
+            </div>
+        <?php endif; ?>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Blog publié</th><th>Contenu</th><th>Titre</th><th>Mots-clés</th><th>Global</th><th class="td-end">Action</th></tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($similar as $row): ?>
+                        <?php
+                        [$levelLabel, $levelClass] = SimilarityService::level($row['score']['global'], $ia);
+                        $levelBadge = ['danger' => 'b-red', 'warn' => 'b-amber', 'info' => 'b-blue'][$levelClass];
+                        ?>
+                        <tr>
+                            <td><strong><?php echo e($row['titre']); ?></strong><small class="blog-excerpt-cell">Par <?php echo e($row['first_name'] . ' ' . $row['last_name']); ?></small></td>
+                            <td><?php echo (int) $row['score']['contenu']; ?> %</td>
+                            <td><?php echo (int) $row['score']['titre']; ?> %</td>
+                            <td><?php echo (int) $row['score']['mots_cles']; ?> %</td>
+                            <td><strong><?php echo (int) $row['score']['global']; ?> %</strong> <span class="badge <?php echo e($levelBadge); ?>"><?php echo e($levelLabel); ?></span></td>
+                            <td><div class="row-actions"><a class="btn btn-sm btn-blue" href="index.php?page=admin-blog-compare&amp;id=<?php echo $id; ?>&amp;with=<?php echo (int) $row['id_blog']; ?>">Comparer</a></div></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
 </section>
 
 <div class="grid main-side mt">
@@ -85,6 +127,19 @@ $statutBadge = ['en_attente' => 'b-amber', 'publie' => 'b-green', 'refuse' => 'b
         </div>
     </aside>
 </div>
+
+<section class="card mt">
+    <div class="card-head">
+        <div>
+            <h2>Résumé de la discussion</h2>
+            <p>Synthèse automatique des commentaires (calcul sur ce serveur).</p>
+        </div>
+    </div>
+    <?php
+    $anchorBase = 'index.php?page=admin-blog-show&id=' . $id;
+    require __DIR__ . '/../partials/discussion_summary.php';
+    ?>
+</section>
 
 <section class="card mt">
     <div class="card-head">

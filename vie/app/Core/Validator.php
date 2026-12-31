@@ -126,8 +126,8 @@ final class Validator
 
     public static function parseDateTime(string $value): ?\DateTimeImmutable
     {
-        $d = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $value);
-        return ($d !== false && $d->format('Y-m-d\TH:i') === $value) ? $d : null;
+        $d = \DateTimeImmutable::createFromFormat('!Y-m-d\\TH:i', $value);
+        return ($d !== false && $d->format('Y-m-d\\TH:i') === $value) ? $d : null;
     }
 
     public static function appointmentDateTime(string $value): ?string

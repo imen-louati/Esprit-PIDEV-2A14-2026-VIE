@@ -6,6 +6,7 @@ use App\Config\Database;
 use App\Core\Flash;
 use App\Core\Security;
 use App\Core\Validator;
+use App\Models\AlertModel;
 use App\Models\UserModel;
 use PDO;
 
@@ -143,6 +144,10 @@ abstract class Controller
         $flashes = Flash::pull();
         $pageStyles = $styles;
         $unreadMessages = $this->unreadMessagesCount();
+        // Pastille « Signalements » du menu (null : pas d'accès)
+        $alertBadge = $user !== null ? AlertModel::badgeFor($user->getId(), $role) : null;
+        $chatbotConfig = (require __DIR__ . '/../../config.php')['chatbot'] ?? [];
+        $chatbotEnabled = !empty($chatbotConfig['enabled']);
 
         require __DIR__ . '/../Views/layout.php';
     }
@@ -233,44 +238,6 @@ abstract class Controller
         return $value === '' ? null : $value;
     }
 
-    /** @return array{0: ?UserModel, 1: string} patient lié + état (none|revoked|expired|ok) */
-    protected function procheAccess(): array
-    {
-        $patient = $this->user->getPatientId() > 0 ? $this->findUserById($this->user->getPatientId()) : null;
-        if ($patient === null) {
-            return [null, 'none'];
-        }
-        if ($this->user->getAccessRevokedAt() !== '') {
-            return [$patient, 'revoked'];
-        }
-        $expires = $this->user->getAccessExpiresAt();
-        if ($expires !== '' && $expires < date('Y-m-d')) {
-            return [$patient, 'expired'];
-        }
-        return [$patient, 'ok'];
-    }
-
-    /** Nombre de messages non lus pour le badge du menu (0 si la messagerie n'est pas installée). */
-    protected function unreadMessagesCount(): int
-    {
-        if ($this->user === null || !in_array($this->user->getRole(), ['patient', 'medecin', 'proche'], true)) {
-            return 0;
-        }
-        try {
-            $stmt = $this->db->prepare("SELECT COUNT(*) FROM messages m
-                JOIN conversations c ON c.id = m.conversation_id
-                JOIN users pu ON pu.id = c.participant_id
-                WHERE (c.doctor_id = :a OR c.participant_id = :b) AND m.sender_id <> :c AND m.read_at IS NULL
-                AND (c.kind = 'patient' OR (pu.share_messages = 1 AND pu.access_revoked_at IS NULL
-                     AND (pu.access_expires_at IS NULL OR pu.access_expires_at >= CURDATE())))");
-            $id = $this->user->getId();
-            $stmt->execute(['a' => $id, 'b' => $id, 'c' => $id]);
-            return (int) $stmt->fetchColumn();
-        } catch (\Throwable $e) {
-            return 0;
-        }
-    }
-
     protected function validateRoleFields(string $role, array $in, int $ignoreUserId = 0): array
     {
         $errors = [];
@@ -343,6 +310,44 @@ abstract class Controller
         }
 
         return $data;
+    }
+
+    /** @return array{0: ?UserModel, 1: string} patient lié + état (none|revoked|expired|ok) */
+    protected function procheAccess(): array
+    {
+        $patient = $this->user->getPatientId() > 0 ? $this->findUserById($this->user->getPatientId()) : null;
+        if ($patient === null) {
+            return [null, 'none'];
+        }
+        if ($this->user->getAccessRevokedAt() !== '') {
+            return [$patient, 'revoked'];
+        }
+        $expires = $this->user->getAccessExpiresAt();
+        if ($expires !== '' && $expires < date('Y-m-d')) {
+            return [$patient, 'expired'];
+        }
+        return [$patient, 'ok'];
+    }
+
+    /** Nombre de messages non lus pour le badge du menu (0 si la messagerie n'est pas installée). */
+    protected function unreadMessagesCount(): int
+    {
+        if ($this->user === null || !in_array($this->user->getRole(), ['patient', 'medecin', 'proche'], true)) {
+            return 0;
+        }
+        try {
+            $stmt = $this->db->prepare("SELECT COUNT(*) FROM messages m
+                JOIN conversations c ON c.id = m.conversation_id
+                JOIN users pu ON pu.id = c.participant_id
+                WHERE (c.doctor_id = :a OR c.participant_id = :b) AND m.sender_id <> :c AND m.read_at IS NULL
+                AND (c.kind = 'patient' OR (pu.share_messages = 1 AND pu.access_revoked_at IS NULL
+                     AND (pu.access_expires_at IS NULL OR pu.access_expires_at >= CURDATE())))");
+            $id = $this->user->getId();
+            $stmt->execute(['a' => $id, 'b' => $id, 'c' => $id]);
+            return (int) $stmt->fetchColumn();
+        } catch (\Throwable $e) {
+            return 0;
+        }
     }
 
     protected function authDefaults(string $role): array

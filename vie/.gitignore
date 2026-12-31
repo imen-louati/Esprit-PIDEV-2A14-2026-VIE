@@ -7,6 +7,13 @@ Thumbs.db
 
 config.local.php
 storage/*.log
+
+# Analyses déposées par les patients
 storage/analyses/*
 !storage/analyses/.gitkeep
 !storage/analyses/.htaccess
+
+# Audio généré (cache) et cache Python
+storage/audio/*
+!storage/audio/.gitkeep
+__pycache__/

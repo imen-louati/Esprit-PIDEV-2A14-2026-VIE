@@ -1,8 +1,8 @@
 -- Module 6 : Blog, Réaction & Commentaire (espace communautaire patients / proches / médecins)
 -- INSTALLATION NEUVE : à importer APRÈS database/database.sql (la table users doit exister).
 -- Si vous avez déjà importé une ancienne version de ce fichier, importez plutôt
--- database/module6_migration_basaP_corrigee.sql (une seule fois).
-USE basaP;
+-- database/module6_migration_validation_commentaires.sql (une seule fois).
+USE BaseDeVie;
 
 -- Un blog = une expérience publiée par un utilisateur.
 -- statut : 'en_attente' = envoyé, pas encore visible ; 'publie' = accepté par l'administrateur ;

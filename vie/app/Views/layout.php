@@ -19,4 +19,9 @@ require_once __DIR__ . '/partials/sidebar.php';
 
             <?php require_once __DIR__ . '/partials/footer.php'; ?>
         </main>
-<?php require_once __DIR__ . '/partials/scripts.php'; ?>
+<?php
+if (in_array($role ?? '', ['patient', 'proche', 'medecin'], true) && !empty($chatbotEnabled)) {
+    require __DIR__ . '/partials/chatbot-widget.php';
+}
+require_once __DIR__ . '/partials/scripts.php';
+?>

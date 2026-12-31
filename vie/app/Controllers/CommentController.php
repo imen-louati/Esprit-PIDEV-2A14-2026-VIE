@@ -56,8 +56,9 @@ class CommentController extends FrontController
             $this->redirectToAnchor('blog-show', ['id' => $idBlog], 'commentaires');
         }
 
-        $this->comments->create($idBlog, $this->user->getId(), $contenu);
+        $idComment = $this->comments->create($idBlog, $this->user->getId(), $contenu);
         Flash::set('success', 'Votre commentaire a été publié.');
+        $this->checkSupport('commentaire', $idComment, $contenu);
         $this->redirectToAnchor('blog-show', ['id' => $idBlog], 'commentaires');
     }
 
@@ -92,6 +93,9 @@ class CommentController extends FrontController
                 } else {
                     $this->comments->update((int) $comment['id_commentaire'], $contenu);
                     Flash::set('success', 'Votre commentaire a été modifié.');
+                    if ($contenu !== $comment['contenu']) {
+                        $this->checkSupport('commentaire', (int) $comment['id_commentaire'], $contenu);
+                    }
                     $this->redirectToAnchor('blog-show', ['id' => (int) $comment['id_blog']], 'comment-' . (int) $comment['id_commentaire']);
                 }
             }

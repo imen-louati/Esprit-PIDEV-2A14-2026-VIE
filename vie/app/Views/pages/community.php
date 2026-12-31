@@ -114,6 +114,7 @@
                                 <a class="btn btn-sm btn-primary" href="index.php?page=donate-checkout&amp;id=<?php echo (int) $don['id']; ?>">Payer</a>
                             <?php elseif ($don['status'] === 'confirmed'): ?>
                                 <a class="btn btn-sm btn-soft" href="index.php?page=donation-receipt&amp;id=<?php echo (int) $don['id']; ?>">Reçu</a>
+                                <a class="btn btn-sm btn-ghost" href="index.php?page=donation-receipt-pdf&amp;id=<?php echo (int) $don['id']; ?>" title="Télécharger le reçu PDF">PDF</a>
                             <?php endif; ?>
                         </div>
                     <?php endforeach; ?>

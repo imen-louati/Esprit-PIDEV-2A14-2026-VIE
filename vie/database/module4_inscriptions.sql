@@ -1,7 +1,7 @@
 -- Évolution du module 4 : places limitées + inscriptions aux événements.
--- À importer UNE FOIS sur une base basaP existante (MariaDB / XAMPP).
+-- À importer UNE FOIS sur une base BaseDeVie existante (MariaDB / XAMPP).
 -- Sur MySQL 8 (qui ne connaît pas « ADD COLUMN IF NOT EXISTS »), retirer « IF NOT EXISTS » de la ligne ALTER.
-USE basaP;
+USE BaseDeVie;
 
 ALTER TABLE evenements ADD COLUMN IF NOT EXISTS capacite INT UNSIGNED DEFAULT NULL AFTER goal_amount;
 

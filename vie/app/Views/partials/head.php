@@ -11,6 +11,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/dashboard.css">
     <link rel="stylesheet" href="assets/css/blog.css">
+<?php if (in_array($role ?? '', ['patient', 'proche', 'medecin'], true) && !empty($chatbotEnabled)): ?>
+    <link rel="stylesheet" href="assets/css/chatbot.css">
+<?php endif; ?>
 <?php foreach (($pageStyles ?? []) as $stylesheet): ?>
     <link rel="stylesheet" href="<?php echo e($stylesheet); ?>">
 <?php endforeach; ?>

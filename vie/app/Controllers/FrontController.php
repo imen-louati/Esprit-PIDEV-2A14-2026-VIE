@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Core\DistressAlertService;
 use App\Core\Flash;
 use App\Core\Security;
 
@@ -48,6 +49,16 @@ abstract class FrontController extends Controller
         if (!in_array($this->user->getRole(), $roles, true)) {
             Flash::set('error', $message);
             $this->redirect('blog');
+        }
+    }
+
+    /** Métier IA : repère un besoin de soutien. Le texte est déjà enregistré, l'analyse ne peut pas le bloquer. */
+    protected function checkSupport(string $type, int $id, string $texte): void
+    {
+        $service = new DistressAlertService();
+        $message = $service->supportMessage($service->process($type, $id, $this->user->getId(), $texte));
+        if ($message !== null) {
+            Flash::set('info', $message);
         }
     }
 

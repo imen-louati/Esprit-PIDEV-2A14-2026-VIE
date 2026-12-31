@@ -1,6 +1,6 @@
--- À exécuter sur une base basaP EXISTANTE (phpMyAdmin > SQL) pour ajouter le module
+-- À exécuter sur une base BaseDeVie EXISTANTE (phpMyAdmin > SQL) pour ajouter le module
 -- Alimentation / Points de vente / Commandes. Sans effet si les tables existent déjà.
-USE basaP;
+USE BaseDeVie;
 
 -- ---------------------------------------------------------------
 -- Module Alimentation / Points de vente / Commandes
